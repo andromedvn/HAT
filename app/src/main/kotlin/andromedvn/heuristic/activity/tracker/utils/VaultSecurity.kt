@@ -27,6 +27,7 @@ object VaultSecurity {
     }
 
     fun exportMasterVault(outputStream: OutputStream, dbFile: File, prefsJson: String) {
+        HatProbe.event("vault.zip.begin", "db_bytes" to dbFile.length())
         val mac = getMac()
 
         ZipOutputStream(outputStream).use { zos ->
@@ -52,6 +53,7 @@ object VaultSecurity {
             zos.write(signature.toByteArray(Charsets.UTF_8))
             zos.closeEntry()
         }
+        HatProbe.event("vault.zip.complete")
     }
 
     /**
@@ -84,7 +86,10 @@ object VaultSecurity {
             }
             val target = docUri ?: android.provider.DocumentsContract.createDocument(
                 resolver, dirUri, "application/zip", AUTO_BACKUP_NAME)
-            target?.let { resolver.openOutputStream(it, "wt") }
+            target?.let {
+                HatProbe.event("vault.auto.open_truncate")
+                resolver.openOutputStream(it, "wt")
+            }
         } catch (e: Exception) {
             HatLogger.logError("VaultSecurity", "Rolling Vault open failed: ${e.message}")
             null
@@ -155,9 +160,11 @@ object VaultSecurity {
                         signatureStr.toByteArray(Charsets.UTF_8)
                     )
                 ) {
+                    HatProbe.event("vault.import.signature", "ok" to true)
                     HatLogger.log("VaultSecurity: Signature verified.")
                     return Pair(dbTempFile, prefsStr)
                 } else {
+                    HatProbe.event("vault.import.signature", "ok" to false)
                     HatLogger.logError("VaultSecurity", "Signature mismatch. Expected: $signatureStr, Calculated: $calculatedSig")
                 }
             } else {

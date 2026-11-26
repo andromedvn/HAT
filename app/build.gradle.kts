@@ -75,6 +75,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            resValue("string", "app_name", "HAT Debug")
+        }
         release {
             isMinifyEnabled = true
             // Safe to pair with R8: shrinking only removes resources it can
@@ -96,7 +101,10 @@ android {
     // The Compose compiler now comes from the org.jetbrains.kotlin.plugin.compose
     // plugin, which must track the Kotlin version. The old
     // `composeOptions { kotlinCompilerExtensionVersion = ... }` block is gone.
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 kotlin {

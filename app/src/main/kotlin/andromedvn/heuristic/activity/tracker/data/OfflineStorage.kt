@@ -12,6 +12,7 @@ import andromedvn.heuristic.activity.tracker.domain.IntervalOverlapIndex
 import andromedvn.heuristic.activity.tracker.domain.subtractIntervals
 import andromedvn.heuristic.activity.tracker.domain.SettingsMigration
 import andromedvn.heuristic.activity.tracker.utils.HatLogger
+import andromedvn.heuristic.activity.tracker.utils.HatProbe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -111,6 +112,7 @@ class OfflineStorage private constructor(private val context: Context) {
                 }
             }
         } catch(e: Exception) {
+            HatProbe.failure("vault.preferences.restore", e)
             HatLogger.logError("OfflineStorage", "Failed to restore CombinedPreferences", e)
         }
     }
@@ -135,11 +137,14 @@ class OfflineStorage private constructor(private val context: Context) {
      */
     fun checkpointDatabase(): Boolean {
         return try {
-            dbHelper.writableDatabase.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use {
+            val result = dbHelper.writableDatabase.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use {
                 it.moveToFirst() && it.getInt(0) == 0
             }
+            HatProbe.event("db.checkpoint", "ok" to result)
+            result
         } catch (e: Exception) {
-            HatLogger.logError("OfflineStorage", "WAL checkpoint failed: ${e.message}")
+            HatProbe.failure("db.checkpoint", e)
+            HatLogger.logError("VaultExport", "Checkpoint threw: ${e.message}")
             false
         }
     }
@@ -155,6 +160,12 @@ class OfflineStorage private constructor(private val context: Context) {
      * labels you already had" - silence there reads as data loss later.
      */
     data class RestoreReport(val success: Boolean, val offlineMerged: Int, val offlineSkipped: Int)
+
+
+    private fun rawCount(db: SQLiteDatabase): Long =
+        db.rawQuery("SELECT count(*) FROM ${HatDatabaseHelper.TABLE_RAW_EVENTS}", null).use {
+            if (it.moveToFirst()) it.getLong(0) else 0L
+        }
 
     suspend fun mergeDatabase(importedDbFile: File): RestoreReport {
         val currentDb = dbHelper.writableDatabase
@@ -188,6 +199,12 @@ class OfflineStorage private constructor(private val context: Context) {
 
         try {
             importedDb = SQLiteDatabase.openDatabase(importedDbFile.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
+            fun rawCount(db: SQLiteDatabase): Long =
+                db.rawQuery("SELECT count(*) FROM ${HatDatabaseHelper.TABLE_RAW_EVENTS}", null).use {
+                    if (it.moveToFirst()) it.getLong(0) else 0L
+                }
+            val importedRawCount = if (tableExists(importedDb, HatDatabaseHelper.TABLE_RAW_EVENTS)) rawCount(importedDb) else 0L
+            HatProbe.event("vault.raw.before", "imported" to importedRawCount, "destination" to rawCount(currentDb))
 
             try {
                 val curOffline = importedDb.query(HatDatabaseHelper.TABLE_OFFLINE, null, null, null, null, null, null)
@@ -412,6 +429,8 @@ class OfflineStorage private constructor(private val context: Context) {
             importedDb?.close()
         }
         
+        HatProbe.event("vault.merge.result", "success" to success, "labels_merged" to offlineMerged, "labels_skipped" to offlineSkipped, "failed_tables" to failedTables.joinToString(","))
+        HatProbe.event("vault.raw.after", "destination" to rawCount(currentDb))
         return RestoreReport(success, offlineMerged, offlineSkipped)
     }
 
@@ -714,6 +733,10 @@ class OfflineStorage private constructor(private val context: Context) {
                 stmt.executeInsert()
             }
             db.setTransactionSuccessful()
+            HatProbe.event("raw.persist", "input_events" to events.size)
+        } catch (e: Exception) {
+            HatProbe.failure("raw.persist", e, "input_events" to events.size)
+            throw e
         } finally {
             db.endTransaction()
         }

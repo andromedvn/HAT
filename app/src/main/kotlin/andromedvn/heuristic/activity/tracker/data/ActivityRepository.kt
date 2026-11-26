@@ -11,6 +11,7 @@ import andromedvn.heuristic.activity.tracker.domain.nextLocalMidnight
 import andromedvn.heuristic.activity.tracker.utils.UsageStatsEngine
 import andromedvn.heuristic.activity.tracker.utils.VaultSecurity
 import andromedvn.heuristic.activity.tracker.utils.HatLogger
+import andromedvn.heuristic.activity.tracker.utils.HatProbe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -76,8 +77,10 @@ class ActivityRepository(private val context: Context, val storage: OfflineStora
                 val raw = engine.collectRawEventsForExport(now - 48L * 3600_000L, now)
                 storage.persistRawEvents(raw)
                 storage.pruneRawEvents(now - 180L * 86_400_000L)
+                HatProbe.event("raw.sync", "accepted_events" to raw.size)
                 HatLogger.log("ActivityRepository: raw events persisted (${raw.size} rows in window)")
             } catch (e: Exception) {
+                HatProbe.failure("raw.sync", e)
                 HatLogger.logError("ActivityRepository", "raw event persistence failed; continuing with interval sync", e)
             }
             val startOfToday = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
@@ -249,12 +252,16 @@ class ActivityRepository(private val context: Context, val storage: OfflineStora
      */
     suspend fun performAutoBackup(uriString: String): Boolean = withContext(Dispatchers.IO) {
         yield()
+        HatProbe.event("auto_backup.open")
         val stream = VaultSecurity.openAutoBackupStream(context, uriString)
+        HatProbe.event("auto_backup.stream", "opened" to (stream != null))
         if (stream == null) {
             HatLogger.logError("Vault", "Rolling Vault aborted: the backup folder is unavailable.")
             return@withContext false
         }
-        stream.use { exportSecureVault(it) }
+        val result = stream.use { exportSecureVault(it) }
+        HatProbe.event("auto_backup.result", "ok" to result)
+        result
     }
 
     suspend fun exportSecureVault(outputStream: OutputStream): Boolean = withContext(Dispatchers.IO) {
@@ -262,11 +269,15 @@ class ActivityRepository(private val context: Context, val storage: OfflineStora
         // only hat_heuristic.db is archived - never -wal/-shm. A partial checkpoint
         // would emit a vault that looks fine but is missing recent writes (or cannot
         // be opened at all). Better to fail loudly than to hand back a bad backup.
+        HatProbe.event("vault.export.begin")
         if (!storage.checkpointDatabase()) {
+            HatProbe.event("vault.export.checkpoint", "ok" to false)
             HatLogger.logError("Vault", "Export aborted: WAL checkpoint was busy, vault would have been incomplete.")
             return@withContext false
         }
+        HatProbe.event("vault.export.checkpoint", "ok" to true)
         VaultSecurity.exportMasterVault(outputStream, storage.getDatabaseFile(), storage.getCombinedPreferencesJson())
+        HatProbe.event("vault.export.result", "ok" to true)
         true
     }
 
@@ -277,6 +288,7 @@ class ActivityRepository(private val context: Context, val storage: OfflineStora
                 val (dbFile, prefs) = result
                 storage.restoreCombinedPreferences(prefs)
                 val report = storage.mergeDatabase(dbFile)
+                HatProbe.event("vault.restore.result", "success" to report.success, "labels_merged" to report.offlineMerged, "labels_skipped" to report.offlineSkipped)
                 dbFile.delete(); forceInvalidateCache()
                 return@withContext report
             }

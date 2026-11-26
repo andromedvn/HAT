@@ -2,6 +2,8 @@ package andromedvn.heuristic.activity.tracker.utils
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
+import andromedvn.heuristic.activity.tracker.BuildConfig
 import java.io.File
 import java.io.PrintWriter
 import java.text.SimpleDateFormat
@@ -29,6 +31,7 @@ object HatLogger {
     private var appContext: Context? = null
 
     fun log(message: String) {
+        if (BuildConfig.DEBUG) Log.d("HAT_LOG", message)
         if (isCrashHandling) return
         synchronized(breadcrumbs) {
             val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault()).format(Date())
@@ -41,6 +44,7 @@ object HatLogger {
 
     // NON-FATAL EVENT LOGGER: Appends to a persistent file for logic/UI diagnostics
     fun logError(tag: String, message: String, e: Throwable? = null) {
+        if (BuildConfig.DEBUG) Log.e("HAT_ERROR", "$tag: $message", e)
         log("ERROR [$tag]: $message")
         val ctx = appContext ?: return
         try {
