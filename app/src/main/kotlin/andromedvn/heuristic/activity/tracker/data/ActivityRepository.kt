@@ -244,26 +244,6 @@ class ActivityRepository(private val context: Context, val storage: OfflineStora
     fun getRawOfflineActivitiesBetween(start: Long, end: Long) = storage.getOfflineActivitiesBetween(start, end)
     fun getRawOfflineActivitiesByTitleBetween(title: String, start: Long, end: Long) = storage.getOfflineActivitiesByTitleBetween(title, start, end)
     
-    /**
-     * Rolling Vault (r12p): the scheduled backup. Same checkpoint-then-export
-     * discipline as the manual vault (a busy WAL aborts rather than writing an
-     * incomplete vault), but the target is the user-picked SAF folder and the
-     * run is silent.
-     */
-    suspend fun performAutoBackup(uriString: String): Boolean = withContext(Dispatchers.IO) {
-        yield()
-        HatProbe.event("auto_backup.open")
-        val stream = VaultSecurity.openAutoBackupStream(context, uriString)
-        HatProbe.event("auto_backup.stream", "opened" to (stream != null))
-        if (stream == null) {
-            HatLogger.logError("Vault", "Rolling Vault aborted: the backup folder is unavailable.")
-            return@withContext false
-        }
-        val result = stream.use { exportSecureVault(it) }
-        HatProbe.event("auto_backup.result", "ok" to result)
-        result
-    }
-
     suspend fun exportSecureVault(outputStream: OutputStream): Boolean = withContext(Dispatchers.IO) {
         // The checkpoint must fully flush the WAL before the file is copied, because
         // only hat_heuristic.db is archived - never -wal/-shm. A partial checkpoint

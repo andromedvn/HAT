@@ -36,9 +36,9 @@ data class UserSettings(
     val bypassHistoryLimit: Boolean = false,
     val archiveSyncIntervalHours: Int = 12,
     val sessionMergeMinutes: Int = 1,
-    // Rolling Vault (r12p, ported from HAT Pro): a background worker
-    // re-exports the encrypted vault to the user-picked SAF folder on a
-    // schedule, overwriting HAT_AutoBackup.zip in place. 0 = off.
+    // Legacy serialized rolling-backup settings retained only so old vaults
+    // still decode. The feature is removed; WorkerScheduler always cancels the
+    // old HatRollingVaultWork job regardless of these values.
     val autoBackupUri: String = "",
     val autoBackupIntervalHours: Int = 0,
     /**
