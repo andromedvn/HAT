@@ -34,7 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import andromedvn.heuristic.activity.tracker.BuildConfig
 import andromedvn.heuristic.activity.tracker.data.*
 import andromedvn.heuristic.activity.tracker.domain.DetailLevel
 import andromedvn.heuristic.activity.tracker.domain.startOfLocalDay
@@ -315,7 +314,7 @@ fun SettingsScreen(navController: NavController, repository: ActivityRepository)
                     SettingsItem("Restore Master Vault", "Import a previously saved master vault.") {
                         if (restoreProgress == null) importLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
                     }
-                    HatSlidingSelector<Int>("Automatic Backup", "Writes a tamper-checked backup on a schedule and keeps one previous good copy.", listOf("Off" to 0, "12h" to 12, "24h" to 24), currentSettings!!.autoBackupIntervalHours, "", { hours ->
+                    HatSlidingSelector<Int>("Automatic Backup", "Re-writes a tamper-checked backup of everything to the folder below on a schedule. Same file, always overwritten.", listOf("Off" to 0, "12h" to 12, "24h" to 24), currentSettings!!.autoBackupIntervalHours, "", { hours ->
                         updateSettings(currentSettings!!.copy(autoBackupIntervalHours = hours))
                         if (hours > 0 && currentSettings!!.autoBackupUri.isBlank()) {
                             Toast.makeText(context, "Pick a backup folder next.", Toast.LENGTH_LONG).show()
@@ -326,23 +325,8 @@ fun SettingsScreen(navController: NavController, repository: ActivityRepository)
                     SettingsItem(
                         if (currentSettings!!.autoBackupUri.isBlank()) "Backup Folder" else "Backup Folder: set",
                         if (currentSettings!!.autoBackupUri.isBlank()) "Choose where the automatic backup file lives. It can be a cloud-synced folder."
-                        else "HAT_AutoBackup.zip and one previous good copy live here. Tap to change the folder."
+                        else "HAT_AutoBackup.zip is overwritten in this folder on schedule. Tap to change it."
                     ) { backupFolderLauncher.launch(null) }
-                    if (BuildConfig.DEBUG) {
-                        SettingsItem("Debug: Run Rolling Backup Now", "Write and validate a pending vault, then promote it safely.") {
-                            val backupUri = currentSettings!!.autoBackupUri
-                            if (backupUri.isBlank()) {
-                                Toast.makeText(context, "Pick a backup folder first.", Toast.LENGTH_SHORT).show()
-                            } else {
-                                scope.launch(Dispatchers.IO) {
-                                    val ok = repository.performAutoBackup(backupUri)
-                                    withContext(Dispatchers.Main) {
-                                        Toast.makeText(context, if (ok) "Rolling backup verified and promoted." else "Rolling backup failed. Previous good vault was kept.", Toast.LENGTH_LONG).show()
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
 

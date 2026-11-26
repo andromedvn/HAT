@@ -1,6 +1,5 @@
 package andromedvn.heuristic.activity.tracker.utils
 
-import android.database.sqlite.SQLiteDatabase
 import android.util.Base64
 import java.io.File
 import java.io.FileInputStream
@@ -18,6 +17,7 @@ object VaultSecurity {
     // Note: This is an integrity key, not cryptographic security against the device owner.
     // Tying this to hardware IDs would permanently break cross-device vault migration.
     private const val SECRET_KEY = "HAT_HEURISTIC_VAULT_SECURE_KEY_V1"
+    const val AUTO_BACKUP_NAME = "HAT_AutoBackup.zip"
     private const val ALGORITHM = "HmacSHA256"
 
     private fun getMac(): Mac {
@@ -56,23 +56,43 @@ object VaultSecurity {
         HatProbe.event("vault.zip.complete")
     }
 
-    /** Verify the pending vault's HMAC and actual SQLite pages before promotion. */
-    fun validateMasterVault(inputStream: InputStream, cacheDir: File): Boolean {
-        val result = importMasterVault(inputStream, cacheDir) ?: return false
-        val dbFile = result.first
+    /**
+     * Rolling Vault (r12p): open (or create) HAT_AutoBackup.zip inside the
+     * user-picked SAF tree and hand the caller its output stream. The same
+     * document is reused every run, so a schedule overwrites one file instead
+     * of accumulating them. Returns null when the tree is gone (user deleted
+     * the folder or revoked the permission) or anything fails.
+     */
+    fun openAutoBackupStream(context: android.content.Context, treeUriString: String): OutputStream? {
         return try {
-            val db = SQLiteDatabase.openDatabase(dbFile.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
-            val valid = db.rawQuery("PRAGMA integrity_check", null).use {
-                it.moveToFirst() && it.getString(0).equals("ok", ignoreCase = true)
+            val treeUri = android.net.Uri.parse(treeUriString)
+            val docId = android.provider.DocumentsContract.getTreeDocumentId(treeUri)
+            val dirUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+            val resolver = context.contentResolver
+            val children = resolver.query(
+                android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId),
+                arrayOf(android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+                null, null, null
+            )
+            var docUri: android.net.Uri? = null
+            children?.use { c ->
+                while (c.moveToNext()) {
+                    if (c.getString(1) == AUTO_BACKUP_NAME) {
+                        docUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(treeUri, c.getString(0))
+                        break
+                    }
+                }
             }
-            db.close()
-            HatProbe.event("vault.auto.validate", "ok" to valid)
-            valid
+            val target = docUri ?: android.provider.DocumentsContract.createDocument(
+                resolver, dirUri, "application/zip", AUTO_BACKUP_NAME)
+            target?.let {
+                HatProbe.event("vault.auto.open_truncate")
+                resolver.openOutputStream(it, "wt")
+            }
         } catch (e: Exception) {
-            HatProbe.failure("vault.auto.validate", e)
-            false
-        } finally {
-            dbFile.delete()
+            HatLogger.logError("VaultSecurity", "Rolling Vault open failed: ${e.message}")
+            null
         }
     }
 

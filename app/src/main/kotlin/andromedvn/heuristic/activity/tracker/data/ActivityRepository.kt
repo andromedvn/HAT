@@ -5,7 +5,6 @@ import android.content.Context
 import android.util.LruCache
 import andromedvn.heuristic.activity.tracker.domain.ArchiveCursor
 import andromedvn.heuristic.activity.tracker.domain.EventCode
-import andromedvn.heuristic.activity.tracker.domain.RollingBackupCoordinator
 import andromedvn.heuristic.activity.tracker.domain.circularHourDistance
 import andromedvn.heuristic.activity.tracker.domain.hourProximityWeight
 import andromedvn.heuristic.activity.tracker.domain.nextLocalMidnight
@@ -13,7 +12,6 @@ import andromedvn.heuristic.activity.tracker.utils.UsageStatsEngine
 import andromedvn.heuristic.activity.tracker.utils.VaultSecurity
 import andromedvn.heuristic.activity.tracker.utils.HatLogger
 import andromedvn.heuristic.activity.tracker.utils.HatProbe
-import andromedvn.heuristic.activity.tracker.utils.SafAutoBackupTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -255,10 +253,13 @@ class ActivityRepository(private val context: Context, val storage: OfflineStora
     suspend fun performAutoBackup(uriString: String): Boolean = withContext(Dispatchers.IO) {
         yield()
         HatProbe.event("auto_backup.open")
-        val result = RollingBackupCoordinator(SafAutoBackupTarget(context, uriString)).finish(
-            export = { exportSecureVault(it) },
-            validate = { input -> VaultSecurity.validateMasterVault(input, context.cacheDir) }
-        )
+        val stream = VaultSecurity.openAutoBackupStream(context, uriString)
+        HatProbe.event("auto_backup.stream", "opened" to (stream != null))
+        if (stream == null) {
+            HatLogger.logError("Vault", "Rolling Vault aborted: the backup folder is unavailable.")
+            return@withContext false
+        }
+        val result = stream.use { exportSecureVault(it) }
         HatProbe.event("auto_backup.result", "ok" to result)
         result
     }
