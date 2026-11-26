@@ -10,7 +10,7 @@ class RawVaultMergeTest {
     fun `raw restore uses null-safe duplicate exclusion`() {
         val sql = rawVaultMergeInsertSql()
         assertTrue(sql.contains("NOT EXISTS", ignoreCase = true))
-        assertTrue(sql.contains("dest.class_name IS src.class_name", ignoreCase = true))
+        assertTrue(sql.contains("COALESCE(dest.class_name, '') = COALESCE(src.class_name, '')", ignoreCase = true))
         assertFalse(sql.contains("INSERT OR IGNORE", ignoreCase = true))
     }
 

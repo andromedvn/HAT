@@ -18,7 +18,7 @@ fun rawVaultMergeInsertSql(): String = """
         WHERE dest.ts_utc_ms = src.ts_utc_ms
           AND dest.type_int = src.type_int
           AND dest.package_name = src.package_name
-          AND dest.class_name IS src.class_name
+          AND COALESCE(dest.class_name, '') = COALESCE(src.class_name, '')
     )
     ORDER BY src.ts_utc_ms ASC, src.rowid ASC
 """.trimIndent()

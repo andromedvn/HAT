@@ -11,6 +11,10 @@ import andromedvn.heuristic.activity.tracker.domain.Interval
 import andromedvn.heuristic.activity.tracker.domain.IntervalOverlapIndex
 import andromedvn.heuristic.activity.tracker.domain.subtractIntervals
 import andromedvn.heuristic.activity.tracker.domain.SettingsMigration
+import andromedvn.heuristic.activity.tracker.domain.rawEventClassKey
+import andromedvn.heuristic.activity.tracker.domain.rawEventsOrderBy
+import andromedvn.heuristic.activity.tracker.domain.rawSyncBindValues
+import andromedvn.heuristic.activity.tracker.domain.rawSyncInsertSql
 import andromedvn.heuristic.activity.tracker.domain.rawVaultMergeChangesSql
 import andromedvn.heuristic.activity.tracker.domain.rawVaultMergeInsertSql
 import andromedvn.heuristic.activity.tracker.utils.HatLogger
@@ -758,19 +762,22 @@ class OfflineStorage private constructor(private val context: Context) {
         val db = dbHelper.writableDatabase
         db.beginTransaction()
         try {
-            val stmt = db.compileStatement(
-                "INSERT OR IGNORE INTO ${HatDatabaseHelper.TABLE_RAW_EVENTS} (ts_utc_ms, type_int, package_name, class_name) VALUES (?, ?, ?, ?)"
-            )
+            val stmt = db.compileStatement(rawSyncInsertSql())
+            var inserted = 0
+            var skipped = 0
             for (e in events) {
                 if (e.timestamp <= 0) continue
-                stmt.bindLong(1, e.timestamp)
-                stmt.bindLong(2, e.type.toLong())
-                stmt.bindString(3, e.packageName.ifEmpty { "unknown" })
-                if (e.className != null) stmt.bindString(4, e.className) else stmt.bindNull(4)
-                stmt.executeInsert()
+                rawSyncBindValues(e).forEachIndexed { index, value ->
+                    when (value) {
+                        is Long -> stmt.bindLong(index + 1, value)
+                        is String -> stmt.bindString(index + 1, value)
+                        else -> error("Unsupported raw event bind value")
+                    }
+                }
+                if (stmt.executeInsert() == -1L) skipped++ else inserted++
             }
             db.setTransactionSuccessful()
-            HatProbe.event("raw.persist", "input_events" to events.size)
+            HatProbe.event("raw.persist", "input_events" to events.size, "inserted" to inserted, "skipped_existing" to skipped)
         } catch (e: Exception) {
             HatProbe.failure("raw.persist", e, "input_events" to events.size)
             throw e
@@ -793,7 +800,7 @@ class OfflineStorage private constructor(private val context: Context) {
     fun loadRawEvents(start: Long, end: Long): List<andromedvn.heuristic.activity.tracker.domain.RawEvent> {
         val out = ArrayList<andromedvn.heuristic.activity.tracker.domain.RawEvent>(512)
         dbHelper.readableDatabase.rawQuery(
-            "SELECT ts_utc_ms, type_int, package_name, class_name FROM ${HatDatabaseHelper.TABLE_RAW_EVENTS} WHERE ts_utc_ms >= ? AND ts_utc_ms <= ? ORDER BY ts_utc_ms ASC",
+            "SELECT ts_utc_ms, type_int, package_name, class_name FROM ${HatDatabaseHelper.TABLE_RAW_EVENTS} WHERE ts_utc_ms >= ? AND ts_utc_ms <= ? ORDER BY ${rawEventsOrderBy()}",
             arrayOf(start.toString(), end.toString())
         ).use { c ->
             while (c.moveToNext()) {
