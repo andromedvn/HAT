@@ -8,23 +8,35 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * The vault restore + safe-restart flow, one copy (was two: Settings and the
- * onboarding screen, with already-drifted failure wording). mergeDatabase only
- * ever INSERTs, so a failed restore never deleted anything; the failure toast
- * must say incomplete, not tampered.
+ * One restore flow for Settings and onboarding. The caller owns the visible
+ * blocking progress state so a large vault never looks like a dead tap.
  */
-suspend fun restoreVaultAndRestart(context: Context, repository: ActivityRepository, uri: android.net.Uri) {
+suspend fun restoreVaultAndRestart(
+    context: Context,
+    repository: ActivityRepository,
+    uri: android.net.Uri,
+    onProgress: (String?) -> Unit = {}
+) {
+    withContext(Dispatchers.Main) {
+        onProgress("Restoring vault. Keep HAT open.")
+    }
     val report = withContext(Dispatchers.IO) {
         try {
             context.contentResolver.openInputStream(uri)?.use { repository.restoreSecureVault(it, context.cacheDir) }
         } catch (e: Exception) {
+            HatProbe.failure("vault.restore", e)
             HatLogger.logError("VaultRestore", "restore failed", e)
             null
         }
     }
     withContext(Dispatchers.Main) {
+        onProgress(null)
         if (report != null && report.success) {
-            android.widget.Toast.makeText(context, "Vault Restored. ${report.offlineMerged} label(s) merged, ${report.offlineSkipped} skipped as overlapping existing ones. Restarting safely...", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(
+                context,
+                "Vault restored. Label rows +${report.offlineMerged}, raw events +${report.rawMerged}. Overlaps skipped: ${report.offlineSkipped} labels. Raw duplicates skipped: ${report.rawSkipped}. Restarting safely...",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
             delay(1000)
             val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
             val componentName = intent?.component
@@ -32,13 +44,15 @@ suspend fun restoreVaultAndRestart(context: Context, repository: ActivityReposit
             context.startActivity(restartIntent)
             Runtime.getRuntime().exit(0)
         } else {
-            // mergeDatabase only ever INSERTs (CONFLICT_IGNORE),
-            // so nothing existing was deleted - but some tables may
-            // have merged before the failure. Do not claim the file
-            // was tampered with: an incomplete merge is a different
-            // failure and the user needs to know which they hit.
-            val counts = report?.let { " (${it.offlineMerged} label(s) merged, ${it.offlineSkipped} skipped)" } ?: ""
-            android.widget.Toast.makeText(context, "Restore incomplete: some data could not be restored. Nothing was deleted, but the vault was not fully applied.$counts", android.widget.Toast.LENGTH_LONG).show()
+            val counts = report?.let {
+                " (${it.offlineMerged} label rows and ${it.rawMerged} raw events merged; ${it.offlineSkipped} labels and ${it.rawSkipped} raw skipped)"
+            } ?: ""
+            val preferences = if (report?.preferencesRestored == false) " Settings could not be restored." else ""
+            android.widget.Toast.makeText(
+                context,
+                "Restore incomplete: some data could not be restored. Nothing existing was deleted, but the vault was not fully applied.$counts$preferences",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
         }
     }
 }

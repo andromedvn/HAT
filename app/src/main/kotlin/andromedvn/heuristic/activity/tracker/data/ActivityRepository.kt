@@ -286,9 +286,13 @@ class ActivityRepository(private val context: Context, val storage: OfflineStora
             val result = VaultSecurity.importMasterVault(inputStream, tempDir)
             if (result != null) {
                 val (dbFile, prefs) = result
-                storage.restoreCombinedPreferences(prefs)
-                val report = storage.mergeDatabase(dbFile)
-                HatProbe.event("vault.restore.result", "success" to report.success, "labels_merged" to report.offlineMerged, "labels_skipped" to report.offlineSkipped)
+                val preferencesRestored = storage.restoreCombinedPreferences(prefs)
+                val databaseReport = storage.mergeDatabase(dbFile)
+                val report = databaseReport.copy(
+                    success = preferencesRestored && databaseReport.success,
+                    preferencesRestored = preferencesRestored
+                )
+                HatProbe.event("vault.restore.result", "success" to report.success, "labels_merged" to report.offlineMerged, "labels_skipped" to report.offlineSkipped, "raw_merged" to report.rawMerged, "raw_skipped" to report.rawSkipped, "preferences" to preferencesRestored)
                 dbFile.delete(); forceInvalidateCache()
                 return@withContext report
             }

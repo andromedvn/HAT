@@ -72,6 +72,7 @@ fun SettingsScreen(navController: NavController, repository: ActivityRepository)
     val scrollState = rememberScrollState()
     var customDialogSetting by remember { mutableStateOf<String?>(null) } 
     var showSupportPrompt by remember { mutableStateOf(false) }
+    var restoreProgress by remember { mutableStateOf<String?>(null) }
     var localSortType by remember(currentSettings?.sortType) { mutableStateOf(currentSettings?.sortType ?: SortType.DURATION) }
 
     var showExportDatePicker by rememberSaveable { mutableStateOf(false) }
@@ -127,7 +128,11 @@ fun SettingsScreen(navController: NavController, repository: ActivityRepository)
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            scope.launch { restoreVaultAndRestart(context, repository, uri) }
+            scope.launch {
+                restoreVaultAndRestart(context, repository, uri) { progress ->
+                    restoreProgress = progress
+                }
+            }
         }
     }
 
@@ -246,6 +251,20 @@ fun SettingsScreen(navController: NavController, repository: ActivityRepository)
         SupportPromptDialog(onDismissed = { showSupportPrompt = false })
     }
 
+    if (restoreProgress != null) {
+        HatOutlinedDialog(onDismissRequest = {}, title = "Restoring vault") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                Spacer(modifier = Modifier.width(16.dp))
+                Text(
+                    restoreProgress!!,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+
     Scaffold(containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets(0,0,0,0)) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding()).windowInsetsPadding(WindowInsets.statusBars).verticalScroll(scrollState)) {
@@ -292,7 +311,9 @@ fun SettingsScreen(navController: NavController, repository: ActivityRepository)
                         try { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (e: Exception) { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
                     }
                     SettingsItem("Backup Master Vault", "Export full timeline, app history, and settings.") { val date = TimeUtils.stamp(); exportLauncher.launch("HAT_Vault_$date.zip") }
-                    SettingsItem("Restore Master Vault", "Import a previously saved master vault.") { importLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
+                    SettingsItem("Restore Master Vault", "Import a previously saved master vault.") {
+                        if (restoreProgress == null) importLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                    }
                     HatSlidingSelector<Int>("Automatic Backup", "Re-writes a tamper-checked backup of everything to the folder below on a schedule. Same file, always overwritten.", listOf("Off" to 0, "12h" to 12, "24h" to 24), currentSettings!!.autoBackupIntervalHours, "", { hours ->
                         updateSettings(currentSettings!!.copy(autoBackupIntervalHours = hours))
                         if (hours > 0 && currentSettings!!.autoBackupUri.isBlank()) {

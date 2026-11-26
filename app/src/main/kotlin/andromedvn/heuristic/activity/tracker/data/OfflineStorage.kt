@@ -11,6 +11,8 @@ import andromedvn.heuristic.activity.tracker.domain.Interval
 import andromedvn.heuristic.activity.tracker.domain.IntervalOverlapIndex
 import andromedvn.heuristic.activity.tracker.domain.subtractIntervals
 import andromedvn.heuristic.activity.tracker.domain.SettingsMigration
+import andromedvn.heuristic.activity.tracker.domain.rawVaultMergeChangesSql
+import andromedvn.heuristic.activity.tracker.domain.rawVaultMergeInsertSql
 import andromedvn.heuristic.activity.tracker.utils.HatLogger
 import andromedvn.heuristic.activity.tracker.utils.HatProbe
 import kotlinx.coroutines.CoroutineScope
@@ -87,9 +89,9 @@ class OfflineStorage private constructor(private val context: Context) {
         return json.encodeToString(CombinedPreferences(s, h, i, a))
     }
 
-    suspend fun restoreCombinedPreferences(jsonStr: String) {
-        try {
-            val incoming = json.decodeFromString<CombinedPreferences>(jsonStr)
+    suspend fun restoreCombinedPreferences(jsonString: String): Boolean {
+        return try {
+            val incoming = json.decodeFromString<CombinedPreferences>(jsonString)
             saveSettings(incoming.settings)
             
             val currentHidden = getHiddenPackagesFlow().first()
@@ -111,9 +113,11 @@ class OfflineStorage private constructor(private val context: Context) {
                     addAcknowledgedGhost(incomingGhost)
                 }
             }
+            true
         } catch(e: Exception) {
             HatProbe.failure("vault.preferences.restore", e)
             HatLogger.logError("OfflineStorage", "Failed to restore CombinedPreferences", e)
+            false
         }
     }
 
@@ -159,7 +163,14 @@ class OfflineStorage private constructor(private val context: Context) {
      * count is the difference between "Restored" and "Restored, minus the
      * labels you already had" - silence there reads as data loss later.
      */
-    data class RestoreReport(val success: Boolean, val offlineMerged: Int, val offlineSkipped: Int)
+    data class RestoreReport(
+        val success: Boolean,
+        val offlineMerged: Int,
+        val offlineSkipped: Int,
+        val rawMerged: Int = 0,
+        val rawSkipped: Int = 0,
+        val preferencesRestored: Boolean = true
+    )
 
 
     private fun rawCount(db: SQLiteDatabase): Long =
@@ -173,6 +184,8 @@ class OfflineStorage private constructor(private val context: Context) {
         var success = false
         var offlineMerged = 0
         var offlineSkipped = 0
+        var rawMerged = 0
+        var rawSkipped = 0
         // Per-table merge failures are tracked rather than swallowed. Previously
         // each table was wrapped in its own catch that logged and continued, and
         // success was set to true unconditionally at the end - so a restore that
@@ -195,6 +208,22 @@ class OfflineStorage private constructor(private val context: Context) {
             } else {
                 HatLogger.logError("OfflineStorage", "Vault predates $table; nothing to merge", e)
             }
+        }
+
+        fun mergeRawEvents(): Pair<Int, Int> {
+            if (!tableExists(importedDb!!, HatDatabaseHelper.TABLE_RAW_EVENTS)) return 0 to 0
+            val importedCount = rawCount(importedDb!!).toInt()
+            currentDb.execSQL("ATTACH DATABASE ? AS imported", arrayOf(importedDbFile.absolutePath))
+            var inserted = 0
+            try {
+                currentDb.execSQL(rawVaultMergeInsertSql())
+                inserted = currentDb.rawQuery(rawVaultMergeChangesSql(), null).use {
+                    if (it.moveToFirst()) it.getInt(0) else 0
+                }
+            } finally {
+                currentDb.execSQL("DETACH DATABASE imported")
+            }
+            return inserted to (importedCount - inserted)
         }
 
         try {
@@ -411,6 +440,14 @@ class OfflineStorage private constructor(private val context: Context) {
                 }
             } catch (e: Exception) { recordTableFailure(HatDatabaseHelper.TABLE_SCREEN_OFF_DISMISSED, e) }
 
+            try {
+                val (merged, skipped) = mergeRawEvents()
+                rawMerged = merged
+                rawSkipped = skipped
+            } catch (e: Exception) {
+                recordTableFailure(HatDatabaseHelper.TABLE_RAW_EVENTS, e)
+            }
+
             // Only claim success if every table that was actually present in the
             // vault merged cleanly. A partial restore reported as a successful
             // one is worse than a visible failure: the user believes their
@@ -429,9 +466,9 @@ class OfflineStorage private constructor(private val context: Context) {
             importedDb?.close()
         }
         
-        HatProbe.event("vault.merge.result", "success" to success, "labels_merged" to offlineMerged, "labels_skipped" to offlineSkipped, "failed_tables" to failedTables.joinToString(","))
+        HatProbe.event("vault.merge.result", "success" to success, "labels_merged" to offlineMerged, "labels_skipped" to offlineSkipped, "raw_merged" to rawMerged, "raw_skipped" to rawSkipped, "failed_tables" to failedTables.joinToString(","))
         HatProbe.event("vault.raw.after", "destination" to rawCount(currentDb))
-        return RestoreReport(success, offlineMerged, offlineSkipped)
+        return RestoreReport(success, offlineMerged, offlineSkipped, rawMerged, rawSkipped)
     }
 
     private fun migrateJsonToSqlite() {
