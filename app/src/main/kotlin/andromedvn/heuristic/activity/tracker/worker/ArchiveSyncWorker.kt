@@ -5,9 +5,11 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import andromedvn.heuristic.activity.tracker.data.ActivityRepository
 import andromedvn.heuristic.activity.tracker.data.OfflineStorage
+import andromedvn.heuristic.activity.tracker.domain.ArchiveCatchUpOutcome
+import andromedvn.heuristic.activity.tracker.domain.ArchiveCatchUpReport
+import andromedvn.heuristic.activity.tracker.domain.ArchiveCatchUpRunner
 import andromedvn.heuristic.activity.tracker.domain.ArchiveCursor
 import andromedvn.heuristic.activity.tracker.utils.HatLogger
-import kotlinx.coroutines.yield
 import kotlinx.coroutines.flow.first
 import java.util.Calendar
 
@@ -17,8 +19,18 @@ class ArchiveSyncWorker(appContext: Context, workerParams: WorkerParameters) : C
             HatLogger.logBackgroundEvent("ArchiveWorker", "Starting silent background sync execution")
             val storage = OfflineStorage.getInstance(applicationContext)
             val repository = ActivityRepository(applicationContext, storage)
-            runCatchUp(repository, storage)
-            HatLogger.logBackgroundEvent("ArchiveWorker", "Execution successful. Data safely archived.")
+            val report = runCatchUp(repository, storage)
+            when (report.outcome) {
+                ArchiveCatchUpOutcome.RETRY_BUSY -> {
+                    HatLogger.logBackgroundEvent("ArchiveWorker", "Another archive run owns the process gate; retrying this work later")
+                    return Result.retry()
+                }
+                ArchiveCatchUpOutcome.CAUGHT_UP ->
+                    HatLogger.logBackgroundEvent("ArchiveWorker", "Archive caught up after ${report.passes} completed pass(es)")
+                ArchiveCatchUpOutcome.PASS_LIMIT_REACHED ->
+                    HatLogger.logBackgroundEvent("ArchiveWorker", "Archive backfill hit the $MAX_CATCH_UP_PASSES-pass ceiling; remaining days continue next run")
+            }
+            HatLogger.logBackgroundEvent("ArchiveWorker", "Execution successful")
             return Result.success()
         } catch (e: Exception) {
             HatLogger.logBackgroundEvent("ArchiveWorker", "Execution failed: ${e.message}")
@@ -47,45 +59,30 @@ class ArchiveSyncWorker(appContext: Context, workerParams: WorkerParameters) : C
      * The loop stops on *either*:
      *
      *  - the cursor reaching the start of today (caught up), or
-     *  - a pass making no cursor progress - nothing left to archive, or
-     *    another thread holds the archiver lock, or
+     *  - a completed pass making no cursor progress (nothing left to archive), or
      *  - [MAX_CATCH_UP_PASSES], the hard ceiling.
+     *
+     * A busy process gate is not a completed pass and is not caught up:
+     * [ArchiveCatchUpOutcome.RETRY_BUSY] maps to WorkManager retry. Raw events
+     * are drained only on the first pass of this catch-up execution.
      *
      * The ceiling alone covers the intended backfill: 365 days at
      * [ArchiveCursor.DEFAULT_PASS_DAYS] days per pass is exactly 73 passes, so a
      * first run after a year-long gap completes in one execution instead of 73.
      */
-    private suspend fun runCatchUp(repository: ActivityRepository, storage: OfflineStorage) {
+    private suspend fun runCatchUp(repository: ActivityRepository, storage: OfflineStorage): ArchiveCatchUpReport {
         val startOfToday = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
         }.timeInMillis
 
-        var previousCursor = storage.settings.first().archiveCursorMillis
-        var passes = 0
-        while (passes < MAX_CATCH_UP_PASSES) {
-            repository.syncArchive()
-            passes++
-
-            val cursor = storage.settings.first().archiveCursorMillis
-            if (cursor == previousCursor) {
-                // No day advanced. Either there is genuinely nothing to
-                // archive, or syncArchive returned early because the
-                // foreground already held the archiver lock. Either way,
-                // looping again would re-query identical days.
-                HatLogger.logBackgroundEvent("ArchiveWorker", "Archive caught up after $passes pass(es); no further progress available")
-                return
-            }
-            previousCursor = cursor
-
-            if (ArchiveCursor.isCaughtUp(cursor, startOfToday)) {
-                HatLogger.logBackgroundEvent("ArchiveWorker", "Archive caught up to today after $passes pass(es)")
-                return
-            }
-
-            yield()
-        }
-        HatLogger.logBackgroundEvent("ArchiveWorker", "Archive backfill hit the $MAX_CATCH_UP_PASSES-pass ceiling; remaining days continue next run")
+        return ArchiveCatchUpRunner.run(
+            initialCursor = storage.settings.first().archiveCursorMillis,
+            startOfToday = startOfToday,
+            maxPasses = MAX_CATCH_UP_PASSES,
+            sync = { persistRaw -> repository.syncArchive(persistRaw) },
+            readCursor = { storage.settings.first().archiveCursorMillis }
+        )
     }
 
     companion object {

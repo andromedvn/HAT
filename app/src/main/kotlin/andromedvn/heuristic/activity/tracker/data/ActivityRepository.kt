@@ -4,6 +4,8 @@ import andromedvn.heuristic.activity.tracker.domain.REPLAY_PRE_BUFFER_MILLIS
 import android.content.Context
 import android.util.LruCache
 import andromedvn.heuristic.activity.tracker.domain.ArchiveCursor
+import andromedvn.heuristic.activity.tracker.domain.ArchiveSyncGate
+import andromedvn.heuristic.activity.tracker.domain.ArchiveSyncResult
 import andromedvn.heuristic.activity.tracker.domain.EventCode
 import andromedvn.heuristic.activity.tracker.domain.circularHourDistance
 import andromedvn.heuristic.activity.tracker.domain.hourProximityWeight
@@ -24,7 +26,6 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.Calendar
 import java.util.Locale
-import java.util.concurrent.atomic.AtomicBoolean
 
 class ActivityRepository(private val context: Context, val storage: OfflineStorage) {
     val settings: Flow<UserSettings> = storage.settings
@@ -48,7 +49,12 @@ class ActivityRepository(private val context: Context, val storage: OfflineStora
     @Volatile private var lastCacheTime: Long = 0L
     @Volatile private var oldestSystemDataCache: Long = -1L
 
-    private val isArchiverRunning = AtomicBoolean(false)
+    companion object {
+        // One process-wide owner: MainActivity and ArchiveSyncWorker construct
+        // different repository instances, so an instance flag could not stop
+        // foreground and background archive runs from overlapping.
+        private val archiveSyncGate = ArchiveSyncGate()
+    }
 
     fun forceInvalidateCache() { lastCacheTime = 0L; oldestSystemDataCache = -1L }
 
@@ -63,25 +69,26 @@ class ActivityRepository(private val context: Context, val storage: OfflineStora
         }
     }
 
-    suspend fun syncArchive() = withContext(Dispatchers.IO) {
-        if (!isArchiverRunning.compareAndSet(false, true)) return@withContext
-        HatLogger.log("ActivityRepository: Starting Archive Sync (Micro-Batching)")
-        try {
+    suspend fun syncArchive(persistRawEvents: Boolean = true): ArchiveSyncResult = withContext(Dispatchers.IO) {
+        archiveSyncGate.tryRun {
+            HatLogger.log("ActivityRepository: Starting Archive Sync (Micro-Batching)")
             // Raw event persistence (schema v4, 2026-11-02): the interval
             // archive is structurally blind to screen, keyguard, touch and
-            // foreground-service events. Persisting the drained stream on
-            // every sync means every day from now on carries full presence
-            // evidence. The 48h overlap makes the write idempotent.
-            try {
-                val now = System.currentTimeMillis()
-                val raw = engine.collectRawEventsForExport(now - 48L * 3600_000L, now)
-                storage.persistRawEvents(raw)
-                storage.pruneRawEvents(now - 180L * 86_400_000L)
-                HatProbe.event("raw.sync", "accepted_events" to raw.size)
-                HatLogger.log("ActivityRepository: raw events persisted (${raw.size} rows in window)")
-            } catch (e: Exception) {
-                HatProbe.failure("raw.sync", e)
-                HatLogger.logError("ActivityRepository", "raw event persistence failed; continuing with interval sync", e)
+            // foreground-service events. Foreground sync requests the 48-hour
+            // drain by default. The worker requests it only on its first pass;
+            // later catch-up passes reuse the same raw snapshot.
+            if (persistRawEvents) {
+                try {
+                    val now = System.currentTimeMillis()
+                    val raw = engine.collectRawEventsForExport(now - 48L * 3600_000L, now)
+                    storage.persistRawEvents(raw)
+                    storage.pruneRawEvents(now - 180L * 86_400_000L)
+                    HatProbe.event("raw.sync", "accepted_events" to raw.size)
+                    HatLogger.log("ActivityRepository: raw events persisted (${raw.size} rows in window)")
+                } catch (e: Exception) {
+                    HatProbe.failure("raw.sync", e)
+                    HatLogger.logError("ActivityRepository", "raw event persistence failed; continuing with interval sync", e)
+                }
             }
             val startOfToday = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
             val minSystemData = getOldestSystemData()
@@ -134,7 +141,7 @@ class ActivityRepository(private val context: Context, val storage: OfflineStora
                 storage.saveSettings(storage.settings.first().copy(archiveCursorMillis = nextLocalMidnight(days.last())))
                 HatLogger.log("ActivityRepository: Archive pass attempted ${days.size} day(s) through ${days.last()}")
             }
-        } finally { isArchiverRunning.set(false) }
+        }
     }
 
     /** The device's dark windows: the gap walk names them as neighbors. */
