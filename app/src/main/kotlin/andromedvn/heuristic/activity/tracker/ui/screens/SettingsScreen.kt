@@ -286,6 +286,11 @@ fun SettingsScreen(navController: NavController, repository: ActivityRepository)
                 // GROUP 2: DATA CONTROL
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("DATA CONTROL", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 4.dp, start = 4.dp))
+                    HatToggleItem(
+                        title = "Show seconds",
+                        subtitle = "Show nonzero seconds on cards and chart totals when they fit. Details and exports always keep full precision.",
+                        checked = currentSettings!!.showSecondsInSummaries
+                    ) { state -> updateSettings(currentSettings!!.copy(showSecondsInSummaries = state)) }
                     SettingsItem("Daily Summary", "Copy a text summary of your timeline to the clipboard.") { showExportDatePicker = true }
                     SettingsItem("Hidden Apps", "Show or hide apps from your timeline.") { navController.navigate("hidden_apps") }
                     SettingsItem("Battery Optimization", "Keep the archive running by exempting HAT from battery optimization. Tap this if the onboarding battery exemption button does not work.") {

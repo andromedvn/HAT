@@ -24,7 +24,7 @@ class DailySummaryTextTest {
         assertEquals(17, output.lines().count { it.startsWith("- App ") })
         assertTrue(output.contains("- App 17: 17m 17s"))
         assertTrue(output.contains("- Sleep: 12h 1m 49s"))
-        assertTrue(output.contains("Accounted Time: 12h 1m 49s"))
+        assertTrue(output.contains("Total Accounted Time: 12h 1m 49s"))
         assertFalse(output.contains("Total Tracked"))
     }
 

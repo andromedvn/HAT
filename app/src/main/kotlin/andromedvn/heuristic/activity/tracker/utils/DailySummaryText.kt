@@ -25,6 +25,6 @@ object DailySummaryText {
         appendLine("\n[Totals]")
         appendLine("Screen Time: ${TimeUtils.formatDurationDetailed(screenTimeMillis)}")
         appendLine("Offline Activity: ${TimeUtils.formatDurationDetailed(offlineMillis)}")
-        appendLine("Accounted Time: ${TimeUtils.formatDurationDetailed(accountedMillis)}")
+        appendLine("Total Accounted Time: ${TimeUtils.formatDurationDetailed(accountedMillis)}")
     }
 }

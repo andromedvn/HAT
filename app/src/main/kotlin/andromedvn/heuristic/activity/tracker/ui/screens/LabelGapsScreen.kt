@@ -436,7 +436,7 @@ fun LabelGapsScreen(navController: NavController, dashboardViewModel: DashboardV
                             }
                             Spacer(modifier = Modifier.height(24.dp))
                             val totalGapMillis = uiState.majorGaps.sumOf { it.durationInMillis }
-                            val displayTotal = if (uiState.timeRange == TimeRangeLabel.DAY) TimeUtils.formatDuration(totalGapMillis) else "---"
+                            val displayTotal = if (uiState.timeRange == TimeRangeLabel.DAY) TimeUtils.formatDurationCompact(totalGapMillis) else "---"
                             val displayTotalDetailed = if (uiState.timeRange == TimeRangeLabel.DAY) TimeUtils.formatDurationDetailed(totalGapMillis) else null
                             HatChart(
                                 chartScrollState = chartScrollState, animationSalt = uiState.animationSalt,

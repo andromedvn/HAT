@@ -6,7 +6,21 @@ import java.util.Calendar
 import java.util.Locale
 
 object TimeUtils {
-    fun formatDuration(durationInMillis: Long): String {
+    @Volatile
+    private var showSecondsInSummaries: Boolean = false
+
+    fun setShowSecondsInSummaries(show: Boolean) {
+        showSecondsInSummaries = show
+    }
+
+    fun showSecondsInSummaries(): Boolean = showSecondsInSummaries
+
+    /** Summary duration: compact by default, detailed seconds only when enabled. */
+    fun formatDuration(durationInMillis: Long): String =
+        if (showSecondsInSummaries) formatDurationDetailed(durationInMillis) else formatDurationCompact(durationInMillis)
+
+    /** Always-compact duration used as the chart's fallback and scale text. */
+    fun formatDurationCompact(durationInMillis: Long): String {
         if (durationInMillis <= 0L) return "0m"
         if (durationInMillis == 86400000L) return "24h"
 
@@ -25,8 +39,10 @@ object TimeUtils {
         }
     }
 
-    /** Compact time-of-day: seconds appear only when they carry information. */
-    fun formatTime(millis: Long): String = formatTimeAdaptive(millis)
+    /** Summary time-of-day: compact unless the user enables seconds. */
+    fun formatTime(millis: Long): String =
+        if (showSecondsInSummaries) formatTimeAdaptive(millis)
+        else SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(millis))
 
     /** Detailed time-of-day uses the same zero-second omission rule. */
     fun formatTimeSecs(millis: Long): String = formatTimeAdaptive(millis)

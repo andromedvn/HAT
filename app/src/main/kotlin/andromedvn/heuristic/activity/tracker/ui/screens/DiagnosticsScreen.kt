@@ -29,7 +29,7 @@ import androidx.navigation.NavController
 import andromedvn.heuristic.activity.tracker.data.ActivityRepository
 import andromedvn.heuristic.activity.tracker.ui.components.HatDynamicHeader
 import andromedvn.heuristic.activity.tracker.ui.components.HatOutlinedDialog
-import andromedvn.heuristic.activity.tracker.ui.components.hatSwitchColors
+import andromedvn.heuristic.activity.tracker.ui.components.HatToggleItem
 import andromedvn.heuristic.activity.tracker.ui.components.verticalFadingEdges
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -37,17 +37,6 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
-@Composable
-fun DiagnosticToggleItem(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    var internalChecked by remember(checked) { mutableStateOf(checked) }
-    Card(modifier = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha=0.5f), RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).clickable { internalChecked = !internalChecked; onCheckedChange(internalChecked) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) { Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface); Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Switch(checked = internalChecked, onCheckedChange = { internalChecked = it; onCheckedChange(it) }, colors = hatSwitchColors())
-        }
-    }
-}
 
 @Composable
 fun DiagnosticSettingsItem(title: String, subtitle: String, onClick: () -> Unit) {
@@ -60,7 +49,7 @@ fun DiagnosticSettingsItem(title: String, subtitle: String, onClick: () -> Unit)
 fun DiagnosticsScreen(navController: NavController, repository: ActivityRepository) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    
+
     val currentSettings by repository.settings.collectAsState(initial = null)
 
     // Both of these are irreversible, so neither runs on a single tap.
@@ -137,7 +126,7 @@ fun DiagnosticsScreen(navController: NavController, repository: ActivityReposito
                     
                     if (currentSettings != null) {
                         item {
-                            DiagnosticToggleItem(
+                            HatToggleItem(
                                 title = "Bypass History Limit", 
                                 subtitle = "Allows navigation past Android's history limit. Missing history will render as blank gaps.", 
                                 checked = currentSettings!!.bypassHistoryLimit

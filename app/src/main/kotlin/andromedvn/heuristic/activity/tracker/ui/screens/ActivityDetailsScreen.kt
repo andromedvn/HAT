@@ -184,7 +184,7 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
                         val itemPack = (uiState.activity as? AppUsageItem)?.packageName ?: id
                         val iconName = (uiState.activity as? OfflineActivityItem)?.iconName ?: ""
                         val chartDataPoints = uiState.chartData
-                        val timeFmt = uiState.activity?.timeFormatted ?: "0m"
+                        val timeFmt = uiState.activity?.let { TimeUtils.formatDurationCompact(it.durationInMillis) } ?: "0m"
                         
                         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                             Box(modifier = Modifier.fillMaxWidth().height(56.dp).border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), RoundedCornerShape(50)).padding(4.dp)) {

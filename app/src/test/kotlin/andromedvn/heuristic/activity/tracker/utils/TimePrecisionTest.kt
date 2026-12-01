@@ -16,12 +16,14 @@ class TimePrecisionTest {
     fun pinLocaleAndZone() {
         Locale.setDefault(Locale.US)
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        TimeUtils.setShowSecondsInSummaries(false)
     }
 
     @After
     fun restoreLocaleAndZone() {
         Locale.setDefault(oldLocale)
         TimeZone.setDefault(oldZone)
+        TimeUtils.setShowSecondsInSummaries(false)
     }
 
     private fun at(hour: Int, minute: Int, second: Int): Long = Calendar.getInstance().apply {
@@ -54,9 +56,26 @@ class TimePrecisionTest {
     }
 
     @Test
-    fun `wall clock omits zero seconds and keeps nonzero seconds`() {
+    fun `wall clock omits zero seconds and keeps nonzero seconds when enabled`() {
+        TimeUtils.setShowSecondsInSummaries(true)
         assertEquals("12:00 AM", TimeUtils.formatTime(at(0, 0, 0)))
         assertEquals("12:00:14 AM", TimeUtils.formatTime(at(0, 0, 14)))
         assertEquals("12:00 AM", TimeUtils.formatTimeSecs(at(0, 0, 0)))
+    }
+
+    @Test
+    fun `summary duration follows the seconds preference`() {
+        val duration = ((12 * 60 + 1) * 60 + 49) * 1000L
+        TimeUtils.setShowSecondsInSummaries(false)
+        assertEquals("12h 1m", TimeUtils.formatDuration(duration))
+        TimeUtils.setShowSecondsInSummaries(true)
+        assertEquals("12h 1m 49s", TimeUtils.formatDuration(duration))
+    }
+
+    @Test
+    fun `summary clock is compact when seconds are off while details stay precise`() {
+        TimeUtils.setShowSecondsInSummaries(false)
+        assertEquals("12:00 AM", TimeUtils.formatTime(at(0, 0, 14)))
+        assertEquals("12:00:14 AM", TimeUtils.formatTimeSecs(at(0, 0, 14)))
     }
 }

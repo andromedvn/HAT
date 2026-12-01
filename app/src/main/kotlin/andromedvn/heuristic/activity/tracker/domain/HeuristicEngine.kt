@@ -485,13 +485,13 @@ class HeuristicEngine(private val repository: ActivityRepository, private val en
             
             if (mode == ChartMode.DASHBOARD || mode == ChartMode.GAPS) { 
                 vals.add((aTime / bucketMillis).coerceIn(0f, 1f)); vals.add((oTime / bucketMillis).coerceIn(0f, 1f))
-                segs.add(TimeUtils.formatDuration(aTime)); segs.add(TimeUtils.formatDuration(oTime))
+                segs.add(TimeUtils.formatDurationCompact(aTime)); segs.add(TimeUtils.formatDurationCompact(oTime))
             } else if (mode == ChartMode.APP_USAGE || (mode == ChartMode.DETAIL && appIntervals.isNotEmpty())) { 
-                vals.add((aTime / bucketMillis).coerceIn(0f, 1f)); segs.add(TimeUtils.formatDuration(aTime)) 
+                vals.add((aTime / bucketMillis).coerceIn(0f, 1f)); segs.add(TimeUtils.formatDurationCompact(aTime))
             } else { 
-                vals.add((oTime / bucketMillis).coerceIn(0f, 1f)); segs.add(TimeUtils.formatDuration(oTime)) 
+                vals.add((oTime / bucketMillis).coerceIn(0f, 1f)); segs.add(TimeUtils.formatDurationCompact(oTime))
             }
-            points.add(ChartPoint(label, vals, TimeUtils.formatDuration(aTime + oTime), segs, fullLabel, syncTag, isCurrent, isFuture, isNextFuture))
+            points.add(ChartPoint(label, vals, TimeUtils.formatDurationCompact(aTime + oTime), segs, fullLabel, syncTag, isCurrent, isFuture, isNextFuture))
         }
         points
     }

@@ -41,7 +41,7 @@ data class DashboardUiState(
     val timeRange: TimeRangeLabel = TimeRangeLabel.DAY, val dateLabelRelative: String = "Today", val dateLabelExact: String = "", val startTime: Long = 0L, val endTime: Long = 0L,
     val hasNextPeriod: Boolean = false, val hasPreviousPeriod: Boolean = true, val totalScreenTimeFormatted: String = "0m", val totalAppExecutionFormatted: String = "0m",
     val totalScreenTimeDetailed: String = "0s", val totalAppExecutionDetailed: String = "0s",
-    val totalOfflineTimeFormatted: String = "0m", val totalCombinedTimeFormatted: String = "0m", val totalScreenTimeMillis: Long = 0L,
+    val totalOfflineTimeFormatted: String = "0m", val totalOfflineSummaryFormatted: String = "0m", val totalCombinedTimeFormatted: String = "0m", val totalScreenTimeMillis: Long = 0L,
     val totalOfflineTimeDetailed: String = "0s", val totalCombinedTimeDetailed: String = "0s",
     val activityList: List<UnifiedActivity> = emptyList(), val appDetailChartData: List<ChartPoint> = emptyList(), val offlineDetailChartData: List<ChartPoint> = emptyList(), 
     val majorGaps: List<UsageGap> = emptyList(),
@@ -58,7 +58,8 @@ data class DashboardUiState(
     val returnScrollOffset: Int = -1, val lastUpdatedTimeStr: String = "",
     val oldestDataTimestamp: Long = 0L, val animationSalt: String = java.util.UUID.randomUUID().toString(),
     val hasSeenHistoryLimitWarning: Boolean = false,
-    val bypassHistoryLimit: Boolean = false
+    val bypassHistoryLimit: Boolean = false,
+    val showSecondsInSummaries: Boolean = false
 )
 
 class DashboardViewModel(private val repository: ActivityRepository, private val heuristicEngine: HeuristicEngine, private val context: Context) : ViewModel() {
@@ -81,14 +82,19 @@ class DashboardViewModel(private val repository: ActivityRepository, private val
     init { 
         HatLogger.log("DashboardViewModel: Initialized FOSS")
         viewModelScope.launch { 
-            repository.settings.collect { settings -> 
-                val needsRefresh = currentSortType != settings.sortType || _uiState.value.bypassHistoryLimit != settings.bypassHistoryLimit
+            repository.settings.collect { settings ->
+                val needsRefresh = currentSortType != settings.sortType ||
+                    _uiState.value.bypassHistoryLimit != settings.bypassHistoryLimit ||
+                    _uiState.value.showSecondsInSummaries != settings.showSecondsInSummaries
+                // UI-only global formatter state, always updated before a refresh.
+                TimeUtils.setShowSecondsInSummaries(settings.showSecondsInSummaries)
                 _uiState.value = _uiState.value.copy(
                     hasSeenHistoryLimitWarning = settings.hasSeenHistoryLimitWarning,
-                    bypassHistoryLimit = settings.bypassHistoryLimit
+                    bypassHistoryLimit = settings.bypassHistoryLimit,
+                    showSecondsInSummaries = settings.showSecondsInSummaries
                 )
-                if (needsRefresh) { currentSortType = settings.sortType; loadDashboardData(force = true, isBackgroundTick = false) } 
-            } 
+                if (needsRefresh) { currentSortType = settings.sortType; loadDashboardData(force = true, isBackgroundTick = false) }
+            }
         }
         loadDashboardData(force = true, isBackgroundTick = false) 
     }
@@ -330,9 +336,9 @@ class DashboardViewModel(private val repository: ActivityRepository, private val
 
                 _uiState.value.copy(
                     startTime = start, endTime = end, dateLabelRelative = relativeLabel, dateLabelExact = exactLabel, hasNextPeriod = hasNext, hasPreviousPeriod = hasPrev,
-                    totalScreenTimeFormatted = TimeUtils.formatDuration(totalAppExecution), totalAppExecutionFormatted = TimeUtils.formatDuration(totalAppExecution),
+                    totalScreenTimeFormatted = TimeUtils.formatDuration(totalAppExecution), totalAppExecutionFormatted = TimeUtils.formatDurationCompact(totalAppExecution),
                     totalScreenTimeDetailed = TimeUtils.formatDurationDetailed(totalAppExecution), totalAppExecutionDetailed = TimeUtils.formatDurationDetailed(totalAppExecution),
-                    totalOfflineTimeFormatted = TimeUtils.formatDuration(clampedOffline), totalCombinedTimeFormatted = TimeUtils.formatDuration(clampedCombined),
+                    totalOfflineTimeFormatted = TimeUtils.formatDurationCompact(clampedOffline), totalOfflineSummaryFormatted = TimeUtils.formatDuration(clampedOffline), totalCombinedTimeFormatted = TimeUtils.formatDurationCompact(clampedCombined),
                     totalOfflineTimeDetailed = TimeUtils.formatDurationDetailed(clampedOffline), totalCombinedTimeDetailed = TimeUtils.formatDurationDetailed(clampedCombined),
                     totalScreenTimeMillis = totalAppExecution, activityList = sortedList, appDetailChartData = appDetailChartData,
                     offlineDetailChartData = offlineDetailChartData, majorGaps = majorGaps,

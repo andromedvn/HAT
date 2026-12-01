@@ -177,14 +177,14 @@ fun HatChart(
                     selectedPoint != null && selectedStackIndex == -1 -> "Segment Total"
                     selectedPoint != null && selectedStackIndex == STACK_APPS -> "Apps Usage"
                     selectedPoint != null && selectedStackIndex == STACK_OFFLINE -> "Offline Activity"
-                    else -> "Accounted Time"
+                    else -> "Total Accounted Time"
                 }
                 val displayTime = when {
                     selectedPoint != null && selectedStackIndex >= 0 -> selectedPoint!!.segmentValues.getOrElse(selectedStackIndex) { "0m" }
                     selectedPoint != null -> selectedPoint!!.displayValue
                     else -> totalTime
                 }
-                val detailedDisplayTime = if (selectedPoint == null) totalTimeDetailed else null
+                val detailedDisplayTime = if (selectedPoint == null && andromedvn.heuristic.activity.tracker.utils.TimeUtils.showSecondsInSummaries()) totalTimeDetailed else null
                 val isZero = selectedPoint != null && selectedPoint!!.values.all { it <= 0f }
                 ChartHeader(
                     title = currentTitle,

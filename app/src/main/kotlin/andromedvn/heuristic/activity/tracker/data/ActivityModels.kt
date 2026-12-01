@@ -35,6 +35,8 @@ data class UserSettings(
     val installDateMillis: Long = System.currentTimeMillis(),
     val bypassHistoryLimit: Boolean = false,
     val archiveSyncIntervalHours: Int = 12,
+    /** UI-only preference. Missing/old vault settings default to compact summaries. */
+    val showSecondsInSummaries: Boolean = false,
     val sessionMergeMinutes: Int = 1,
     // Legacy serialized rolling-backup settings retained only so old vaults
     // still decode. The feature is removed; WorkerScheduler always cancels the

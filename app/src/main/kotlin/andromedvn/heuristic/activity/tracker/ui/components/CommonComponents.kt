@@ -114,6 +114,20 @@ fun hatSwitchColors() = SwitchDefaults.colors(
     uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant, uncheckedTrackColor = Color.Transparent, uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
 )
 
+@Composable
+fun HatToggleItem(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    var internalChecked by remember(checked) { mutableStateOf(checked) }
+    Card(modifier = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha=0.5f), RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).clickable { internalChecked = !internalChecked; onCheckedChange(internalChecked) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(checked = internalChecked, onCheckedChange = { internalChecked = it; onCheckedChange(it) }, colors = hatSwitchColors())
+        }
+    }
+}
+
 val ICON_REGISTRY = mapOf(
     "Sleep" to Icons.Default.Bed, "Work" to Icons.Default.Work, "Eat" to Icons.Default.Restaurant, "Commute" to Icons.Default.DirectionsCar, "Walk" to Icons.AutoMirrored.Filled.DirectionsWalk,
     "Run" to Icons.AutoMirrored.Filled.DirectionsRun, "Bike" to Icons.Default.PedalBike, "Gym" to Icons.Default.FitnessCenter, "Game" to Icons.Default.Gamepad,
