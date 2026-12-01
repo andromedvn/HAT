@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import java.text.SimpleDateFormat
 import java.util.Locale
 import andromedvn.heuristic.activity.tracker.utils.TimeUtils
+import andromedvn.heuristic.activity.tracker.domain.NavRouteCodec
 
 enum class TimeRangeLabel { DAY, WEEK, MONTH }
 enum class ThemeType { DYNAMIC, STATIC }
@@ -108,6 +109,14 @@ sealed interface UnifiedActivity {
     val timestamp: Long 
     val activeTimeTags: Set<String>
     val timeFormatted: String get() = TimeUtils.formatDuration(durationInMillis)
+}
+
+/** Every session-like card has a useful normal-tap destination. */
+fun UnifiedActivity.detailsRoute(): String = when (this) {
+    is AppUsageItem -> NavRouteCodec.appDetailsRoute(packageName)
+    is OfflineActivityItem -> NavRouteCodec.offlineDetailsRoute(id)
+    // This evidence is resolved in Label Gaps, not in an offline label detail.
+    is ScreenOffItem -> "label_gaps"
 }
 
 /**

@@ -49,6 +49,7 @@ import androidx.navigation.NavController
 import andromedvn.heuristic.activity.tracker.data.AppUsageItem
 import andromedvn.heuristic.activity.tracker.data.OfflineActivityItem
 import andromedvn.heuristic.activity.tracker.data.ScreenOffItem
+import andromedvn.heuristic.activity.tracker.data.detailsRoute
 import andromedvn.heuristic.activity.tracker.data.TimeRangeLabel
 import andromedvn.heuristic.activity.tracker.viewmodel.DashboardViewModel
 import andromedvn.heuristic.activity.tracker.ui.components.*
@@ -307,13 +308,13 @@ fun DashboardScreen(navController: NavController, viewModel: DashboardViewModel,
                         }) {
                             when (item) {
                                 is AppUsageItem -> RealActivityListItem(navController = navController, app = item, color = MaterialTheme.colorScheme.primary, progress = progress, isHighlighted = isHighlighted, onLongClick = { onLongPress(STACK_APPS) })
-                                is OfflineActivityItem -> MockOfflineListItem(name = item.title, duration = item.timeFormatted, iconName = item.iconName, color = MaterialTheme.colorScheme.primary, progress = progress, isHighlighted = isHighlighted, onClick = { navController.navigate(NavRouteCodec.offlineDetailsRoute(item.id)) }, onLongClick = { onLongPress(1) })
+                                is OfflineActivityItem -> MockOfflineListItem(name = item.title, duration = item.timeFormatted, iconName = item.iconName, color = MaterialTheme.colorScheme.primary, progress = progress, isHighlighted = isHighlighted, onClick = { navController.navigate(item.detailsRoute()) }, onLongClick = { onLongPress(1) })
                                 // Unreachable today: the unified list carries only apps and
                                 // offline items, and screen-off spans surface in the Gaps
                                 // screen's unaccounted timeline (2026-10-22), not here. The
                                 // branch exists so the sealed interface stays exhaustive if
                                 // that ever changes (functional sweep Finding 19).
-                                is ScreenOffItem -> MockOfflineListItem(name = item.title, duration = item.timeFormatted, iconName = "Sleep", color = MaterialTheme.colorScheme.primary, progress = progress, isHighlighted = isHighlighted, onClick = { }, onLongClick = { onLongPress(STACK_OFFLINE) })
+                                is ScreenOffItem -> MockOfflineListItem(name = item.title, duration = item.timeFormatted, iconName = "Sleep", color = MaterialTheme.colorScheme.primary, progress = progress, isHighlighted = isHighlighted, onClick = { navController.navigate(item.detailsRoute()) }, onLongClick = { onLongPress(STACK_OFFLINE) })
                             }
                         }
                     }
