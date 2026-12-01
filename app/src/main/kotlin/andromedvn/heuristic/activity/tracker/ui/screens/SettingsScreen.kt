@@ -47,6 +47,7 @@ import andromedvn.heuristic.activity.tracker.utils.restoreVaultAndRestart
 import andromedvn.heuristic.activity.tracker.utils.SPONSOR_URL
 import andromedvn.heuristic.activity.tracker.utils.openExternalWebLink
 import andromedvn.heuristic.activity.tracker.utils.TimeUtils
+import andromedvn.heuristic.activity.tracker.utils.DailySummaryText
 import andromedvn.heuristic.activity.tracker.utils.UsageStatsEngine
 import andromedvn.heuristic.activity.tracker.worker.WorkerScheduler
 import kotlinx.coroutines.Dispatchers
@@ -147,7 +148,7 @@ fun SettingsScreen(navController: NavController, repository: ActivityRepository)
                         // Must be sharded against app foreground time, exactly as the
                         // dashboard does. Summing raw offline durations double-counted
                         // any overlap, and the clamp below then silently absorbed the
-                        // error into a wrong "Total Tracked" instead of surfacing it.
+                        // error into a wrong "Accounted Time" instead of surfacing it.
                         // This is exported text the user reads and shares, so an
                         // inconsistent pair of numbers matters more here than anywhere.
                         val totalOfflineMillis = engine
@@ -159,24 +160,17 @@ fun SettingsScreen(navController: NavController, repository: ActivityRepository)
             
                         val dateStr = SimpleDateFormat("MMMM d, yyyy", Locale.getDefault()).format(Date(start))
                         
-                        val sb = StringBuilder()
-                        sb.appendLine("HAT Daily Summary - $dateStr")
-                        sb.appendLine("-----------------------------------")
-                        sb.appendLine("[Offline Activities]")
-                        if (offlineItems.isEmpty()) sb.appendLine("None logged.")
-                        else offlineItems.forEach { sb.appendLine("- ${it.title}: ${it.timeFormatted}") }
-                        
-                        sb.appendLine("\n[Apps Usage]")
-                        if (topAppsList.isEmpty()) sb.appendLine("None logged.")
-                        else topAppsList.take(15).forEach { sb.appendLine("- ${it.title}: ${it.timeFormatted}") }
-                        
-                        sb.appendLine("\n[Totals]")
-                        sb.appendLine("Screen Time: ${TimeUtils.formatDuration(screenTime)}")
-                        sb.appendLine("Offline Activity: ${TimeUtils.formatDuration(clampedOffline)}")
-                        sb.appendLine("Total Tracked: ${TimeUtils.formatDuration(clampedCombined)}")
+                        val summaryText = DailySummaryText.build(
+                            date = dateStr,
+                            offline = offlineItems.map { DailySummaryText.Entry(it.title, it.durationInMillis) },
+                            apps = topAppsList.map { DailySummaryText.Entry(it.title, it.durationInMillis) },
+                            screenTimeMillis = screenTime,
+                            offlineMillis = clampedOffline,
+                            accountedMillis = clampedCombined
+                        )
                         
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        val clip = ClipData.newPlainText("HAT Summary", sb.toString())
+                        val clip = ClipData.newPlainText("HAT Summary", summaryText)
                         clipboard.setPrimaryClip(clip)
                         
                         withContext(Dispatchers.Main) {

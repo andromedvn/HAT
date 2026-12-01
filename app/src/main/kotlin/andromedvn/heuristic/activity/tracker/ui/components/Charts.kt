@@ -2,6 +2,8 @@ package andromedvn.heuristic.activity.tracker.ui.components
 
 import andromedvn.heuristic.activity.tracker.domain.ChartMode
 import andromedvn.heuristic.activity.tracker.domain.ChartPoint
+import andromedvn.heuristic.activity.tracker.domain.ChartHeaderLayout
+import andromedvn.heuristic.activity.tracker.domain.ChartHeaderPrecision
 import andromedvn.heuristic.activity.tracker.domain.chartSyncKey
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -52,8 +54,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import andromedvn.heuristic.activity.tracker.data.TimeRangeLabel
@@ -95,8 +100,9 @@ fun HatChart(
     animationSalt: String = "",
     title: String, 
     subTitle: String? = null, 
-    totalTime: String? = null, 
-    dataPoints: List<ChartPoint>, 
+    totalTime: String? = null,
+    totalTimeDetailed: String? = null,
+    dataPoints: List<ChartPoint>,
     palette: List<Color> = emptyList(), 
     dateLabelRelative: String = "", 
     dateLabelExact: String = "",
@@ -160,49 +166,45 @@ fun HatChart(
         modifier = modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures(onTap = { selectedPoint = null; selectedStackIndex = -1; onPointSelected?.invoke(null) }) }
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.weight(1f).widthIn(min = 100.dp)) {
-                    val currentTitle = if (selectedPoint != null) selectedPoint!!.fullDateLabel else title
-                    val currentSub = when {
-                        selectedPoint != null && selectedStackIndex == -1 && (selectedPoint?.values?.count { it > 0f } ?: 0) > 1 -> "Combined Segment"
-                        selectedPoint != null -> if (isHourly) "Hourly Segment" else "Daily Segment"
-                        else -> subTitle
-                    }
-                    Text(currentTitle, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
-                    if (currentSub != null) Text(currentSub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val currentTitle = if (selectedPoint != null) selectedPoint!!.fullDateLabel else title
+            val currentSub = when {
+                selectedPoint != null && selectedStackIndex == -1 && (selectedPoint?.values?.count { it > 0f } ?: 0) > 1 -> "Combined Segment"
+                selectedPoint != null -> if (isHourly) "Hourly Segment" else "Daily Segment"
+                else -> subTitle
+            }
+            if (totalTime != null) {
+                val labelText = when {
+                    selectedPoint != null && selectedStackIndex == -1 -> "Segment Total"
+                    selectedPoint != null && selectedStackIndex == STACK_APPS -> "Apps Usage"
+                    selectedPoint != null && selectedStackIndex == STACK_OFFLINE -> "Offline Activity"
+                    else -> "Accounted Time"
                 }
-                if (totalTime != null) {
-                    val labelText = when {
-                        selectedPoint != null && selectedStackIndex == -1 -> "Segment Total"
-                        selectedPoint != null && selectedStackIndex == STACK_APPS -> "Apps Usage"
-                        selectedPoint != null && selectedStackIndex == STACK_OFFLINE -> "Offline Activity"
-                        else -> "Total Tracked Time"
-                    }
-                    val displayTime = when {
-                        selectedPoint != null && selectedStackIndex >= 0 -> selectedPoint!!.segmentValues.getOrElse(selectedStackIndex) { "0m" }
-                        selectedPoint != null -> selectedPoint!!.displayValue
-                        else -> totalTime
-                    }
-                    
-                    // Zero comes from the data (all bucket values empty), not from matching the
-            // formatted string - a formatter change must not move this fade.
-            val isZero = selectedPoint != null && selectedPoint!!.values.all { it <= 0f }
-                    val timeAlpha by animateFloatAsState(targetValue = if (isZero) 0f else 1f, animationSpec = tween(400), label = "timeAlpha")
-                    
-                    Column(horizontalAlignment = Alignment.End, modifier = Modifier.alpha(timeAlpha).widthIn(max = 150.dp)) {
-                        // The right-hand block used to take whatever width it
-                        // wanted, which starved the heading column beside it. At
-                        // 200% font scale (WCAG 2.2 SC 1.4.4) that broke the
-                        // card headings mid-word -- "Activ" + "ity", "Usag" +
-                        // "e +". Capping the width leaves the heading the rest of
-                        // the row. The Texts stay intrinsically sized: an earlier
-                        // attempt at fillMaxWidth here collapsed the Row to one
-                        // character wide, because the weighted heading column
-                        // then had nothing to divide.
-                        Text(labelText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End)
-                        Text(displayTime, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = fallbackPrimary, maxLines = 1, softWrap = false, textAlign = TextAlign.End)
-                    }
+                val displayTime = when {
+                    selectedPoint != null && selectedStackIndex >= 0 -> selectedPoint!!.segmentValues.getOrElse(selectedStackIndex) { "0m" }
+                    selectedPoint != null -> selectedPoint!!.displayValue
+                    else -> totalTime
                 }
+                val detailedDisplayTime = if (selectedPoint == null) totalTimeDetailed else null
+                val isZero = selectedPoint != null && selectedPoint!!.values.all { it <= 0f }
+                ChartHeader(
+                    title = currentTitle,
+                    subTitle = currentSub,
+                    label = labelText,
+                    compactValue = displayTime,
+                    detailedValue = detailedDisplayTime,
+                    isZero = isZero,
+                    primaryColor = fallbackPrimary
+                )
+            } else {
+                ChartHeader(
+                    title = currentTitle,
+                    subTitle = currentSub,
+                    label = null,
+                    compactValue = null,
+                    detailedValue = null,
+                    isZero = false,
+                    primaryColor = fallbackPrimary
+                )
             }
             Spacer(modifier = Modifier.height(24.dp))
             
@@ -286,6 +288,88 @@ fun HatChart(
                             onDateClick = onDateClick
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChartHeader(
+    title: String,
+    subTitle: String?,
+    label: String?,
+    compactValue: String?,
+    detailedValue: String?,
+    isZero: Boolean,
+    primaryColor: Color
+) {
+    val valueStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+    val timeAlpha by animateFloatAsState(targetValue = if (isZero) 0f else 1f, animationSpec = tween(400), label = "timeAlpha")
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val titleContent: @Composable (Modifier) -> Unit = { modifier ->
+            Column(modifier = modifier) {
+                Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
+                if (subTitle != null) Text(subTitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        if (compactValue == null) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                titleContent(Modifier.weight(1f).widthIn(min = 100.dp))
+            }
+        } else {
+            val density = LocalDensity.current
+            val measurer = rememberTextMeasurer()
+            val availablePx = with(density) {
+                minOf(150.dp.toPx(), (maxWidth - 100.dp).toPx().coerceAtLeast(0f)).toInt()
+            }
+            // Re-measure on every composition. Caching here can keep a stale
+            // detailed value after a runtime font-scale change.
+            val choice = ChartHeaderPrecision.choose(compactValue, detailedValue, availablePx) { text ->
+                measurer.measure(AnnotatedString(text), valueStyle).size.width
+            }
+            val stacked = choice.layout == ChartHeaderLayout.STACK
+            val valueContent: @Composable (Modifier) -> Unit = { modifier ->
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    modifier = modifier.alpha(timeAlpha)
+                ) {
+                    if (label != null) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = if (stacked) 2 else 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.End
+                        )
+                    }
+                    Text(
+                        choice.text,
+                        style = valueStyle,
+                        color = primaryColor,
+                        maxLines = if (stacked) 2 else 1,
+                        softWrap = stacked,
+                        textAlign = TextAlign.End
+                    )
+                }
+            }
+
+            if (stacked) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    titleContent(Modifier.fillMaxWidth())
+                    valueContent(Modifier.fillMaxWidth().padding(top = 8.dp))
+                }
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    titleContent(Modifier.weight(1f).widthIn(min = 100.dp))
+                    valueContent(Modifier.widthIn(max = 150.dp))
                 }
             }
         }

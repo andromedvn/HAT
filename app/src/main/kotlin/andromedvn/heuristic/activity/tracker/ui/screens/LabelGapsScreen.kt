@@ -437,9 +437,10 @@ fun LabelGapsScreen(navController: NavController, dashboardViewModel: DashboardV
                             Spacer(modifier = Modifier.height(24.dp))
                             val totalGapMillis = uiState.majorGaps.sumOf { it.durationInMillis }
                             val displayTotal = if (uiState.timeRange == TimeRangeLabel.DAY) TimeUtils.formatDuration(totalGapMillis) else "---"
+                            val displayTotalDetailed = if (uiState.timeRange == TimeRangeLabel.DAY) TimeUtils.formatDurationDetailed(totalGapMillis) else null
                             HatChart(
                                 chartScrollState = chartScrollState, animationSalt = uiState.animationSalt,
-                                title = "Gap History", totalTime = displayTotal, dataPoints = uiState.gapChartData, dateLabelRelative = uiState.dateLabelRelative, dateLabelExact = uiState.dateLabelExact, hasNext = uiState.hasNextPeriod, hasPrev = uiState.hasPreviousPeriod, highlightedPoint = chartHighlight, onPrevious = { dashboardViewModel.previousDay() }, onNext = { dashboardViewModel.nextDay() }, onDateClick = { showDatePicker = true }, onPointSelected = { event ->
+                                title = "Gap History", totalTime = displayTotal, totalTimeDetailed = displayTotalDetailed, dataPoints = uiState.gapChartData, dateLabelRelative = uiState.dateLabelRelative, dateLabelExact = uiState.dateLabelExact, hasNext = uiState.hasNextPeriod, hasPrev = uiState.hasPreviousPeriod, highlightedPoint = chartHighlight, onPrevious = { dashboardViewModel.previousDay() }, onNext = { dashboardViewModel.nextDay() }, onDateClick = { showDatePicker = true }, onPointSelected = { event ->
                         if (event == null) { dashboardViewModel.setChartHighlight(null); returnScrollIndex = -1 }
                         else {
                             if (returnScrollIndex == -1) { returnScrollIndex = listState.firstVisibleItemIndex; returnScrollOffset = listState.firstVisibleItemScrollOffset }

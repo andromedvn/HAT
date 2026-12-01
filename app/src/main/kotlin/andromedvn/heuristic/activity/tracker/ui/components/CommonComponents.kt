@@ -411,7 +411,7 @@ fun ActivityEditorDialog(initialTitle: String, initialIconName: String, suggesti
                             BoxWithConstraints {
                                 val rows = buildList {
                                     add(Row4("MERGING", "${ledgerContext.count} gaps", null, true))
-                                    add(Row4("TOTAL", TimeUtils.formatDuration(ledgerContext.totalDurationMillis), null, true))
+                                    add(Row4("TOTAL", TimeUtils.formatDurationDetailed(ledgerContext.totalDurationMillis), null, true))
                                     if (ledgerContext.betweenCount > 0) add(Row4("BETWEEN", "${ledgerContext.betweenCount} blocks stay", null, true))
                                 }
                                 val measurer = rememberTextMeasurer()

@@ -40,8 +40,8 @@ class TimeUtilsDialogTest {
     }
 
     @Test
-    fun `duration seconds - zero drops middle units but keeps seconds`() {
-        assertEquals("7h 32s", TimeUtils.formatDurationSecs((7 * 3600 + 32) * 1000L))
+    fun `duration seconds - meaningful middle zero is preserved`() {
+        assertEquals("7h 0m 32s", TimeUtils.formatDurationSecs((7 * 3600 + 32) * 1000L))
     }
 
     @Test

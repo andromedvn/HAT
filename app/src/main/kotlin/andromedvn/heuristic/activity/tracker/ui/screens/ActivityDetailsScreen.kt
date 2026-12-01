@@ -205,7 +205,7 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
 
                             HatChart(
                                 chartScrollState = chartScrollState, animationSalt = uiState.animationSalt,
-                                title = "History", totalTime = timeFmt, dataPoints = chartDataPoints, highlightedPoint = chartHighlight, hasNext = dashState.hasNextPeriod, hasPrev = dashState.hasPreviousPeriod, dateLabelRelative = dashState.dateLabelRelative, dateLabelExact = dashState.dateLabelExact, onPrevious = { dashboardViewModel.previousDay() }, onNext = { dashboardViewModel.nextDay() }, onDateClick = { showDatePicker = true },
+                                title = "History", totalTime = timeFmt, totalTimeDetailed = uiState.activity?.let { TimeUtils.formatDurationDetailed(it.durationInMillis) }, dataPoints = chartDataPoints, highlightedPoint = chartHighlight, hasNext = dashState.hasNextPeriod, hasPrev = dashState.hasPreviousPeriod, dateLabelRelative = dashState.dateLabelRelative, dateLabelExact = dashState.dateLabelExact, onPrevious = { dashboardViewModel.previousDay() }, onNext = { dashboardViewModel.nextDay() }, onDateClick = { showDatePicker = true },
                                 onPointSelected = { event ->
                                     val pt = event?.point
                                     if (event != null && pt != null) {
@@ -328,7 +328,7 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
                 // Must be displayedDuration (active sum), not spanDuration
                 // (wall span), or the header total exceeds the sum of the
                 // session rows below it whenever a cluster has an internal gap.
-                totalDurationText = TimeUtils.formatDuration(selectedSessions.sumOf { it.displayedDuration })
+                totalDurationText = TimeUtils.formatDurationDetailed(selectedSessions.sumOf { it.displayedDuration })
             ) {
                 PromptHighlightButton("Convert") {
                     dashboardViewModel.loadSuggestionsForHour(Calendar.getInstance().apply { timeInMillis = selectedSessions.first().startTime }.get(Calendar.HOUR_OF_DAY))

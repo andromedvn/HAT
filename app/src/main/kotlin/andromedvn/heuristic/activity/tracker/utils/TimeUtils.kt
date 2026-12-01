@@ -25,35 +25,45 @@ object TimeUtils {
         }
     }
 
-    /** One shared time-of-day formatter ("h:mm a"); was hand-built at ten call sites. */
-    fun formatTime(millis: Long): String =
-        SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(millis))
+    /** Compact time-of-day: seconds appear only when they carry information. */
+    fun formatTime(millis: Long): String = formatTimeAdaptive(millis)
 
-    /** Time-of-day with seconds ("h:mm:ss a"), the gap dialog's precision. */
-    fun formatTimeSecs(millis: Long): String =
-        SimpleDateFormat("h:mm:ss a", Locale.getDefault()).format(Date(millis))
+    /** Detailed time-of-day uses the same zero-second omission rule. */
+    fun formatTimeSecs(millis: Long): String = formatTimeAdaptive(millis)
+
+    private fun formatTimeAdaptive(millis: Long): String {
+        val date = Date(millis)
+        val second = Calendar.getInstance().apply { time = date }.get(Calendar.SECOND)
+        val pattern = if (second == 0) "h:mm a" else "h:mm:ss a"
+        return SimpleDateFormat(pattern, Locale.getDefault()).format(date)
+    }
 
     /** Filename stamp shared by the diagnostics exports and the vault backup. */
     fun stamp(): String =
         SimpleDateFormat("yyyy_MM_dd", Locale.getDefault()).format(Date())
 
     /**
-     * Duration with seconds ("7h 16m 32s"), the gap dialog's DURATION row.
-     * Same zero-dropping as [formatDuration] except seconds always show -
-     * they are the row's whole point.
+     * Full precision without padding: trailing zero units disappear, while a
+     * zero between nonzero units stays (12h 0m 49s). Days are supported.
      */
-    fun formatDurationSecs(durationInMillis: Long): String {
+    fun formatDurationDetailed(durationInMillis: Long): String {
         if (durationInMillis <= 0L) return "0s"
         val totalSecs = durationInMillis / 1000L
-        val h = totalSecs / 3600L
-        val m = (totalSecs % 3600L) / 60L
-        val s = totalSecs % 60L
-        val parts = mutableListOf<String>()
-        if (h > 0) parts.add("${h}h")
-        if (m > 0) parts.add("${m}m")
-        parts.add("${s}s")
-        return parts.joinToString(" ")
+        val values = longArrayOf(
+            totalSecs / 86_400L,
+            (totalSecs % 86_400L) / 3_600L,
+            (totalSecs % 3_600L) / 60L,
+            totalSecs % 60L
+        )
+        val units = arrayOf("d", "h", "m", "s")
+        val first = values.indexOfFirst { it > 0L }
+        if (first < 0) return "0s"
+        val last = values.indexOfLast { it > 0L }
+        return (first..last).joinToString(" ") { index -> "${values[index]}${units[index]}" }
     }
+
+    /** Existing call sites keep the detailed formatter's one implementation. */
+    fun formatDurationSecs(durationInMillis: Long): String = formatDurationDetailed(durationInMillis)
 
     /** Days since the local epoch, noon-normalized so DST shifts cannot split a day. */
     private fun dayNumber(millis: Long): Long {

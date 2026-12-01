@@ -39,8 +39,10 @@ data class DismissedSession(val packageName: String, val appName: String, val st
 
 data class DashboardUiState(
     val timeRange: TimeRangeLabel = TimeRangeLabel.DAY, val dateLabelRelative: String = "Today", val dateLabelExact: String = "", val startTime: Long = 0L, val endTime: Long = 0L,
-    val hasNextPeriod: Boolean = false, val hasPreviousPeriod: Boolean = true, val totalScreenTimeFormatted: String = "0m", val totalAppExecutionFormatted: String = "0m", 
+    val hasNextPeriod: Boolean = false, val hasPreviousPeriod: Boolean = true, val totalScreenTimeFormatted: String = "0m", val totalAppExecutionFormatted: String = "0m",
+    val totalScreenTimeDetailed: String = "0s", val totalAppExecutionDetailed: String = "0s",
     val totalOfflineTimeFormatted: String = "0m", val totalCombinedTimeFormatted: String = "0m", val totalScreenTimeMillis: Long = 0L,
+    val totalOfflineTimeDetailed: String = "0s", val totalCombinedTimeDetailed: String = "0s",
     val activityList: List<UnifiedActivity> = emptyList(), val appDetailChartData: List<ChartPoint> = emptyList(), val offlineDetailChartData: List<ChartPoint> = emptyList(), 
     val majorGaps: List<UsageGap> = emptyList(),
     val dismissedScreenOffSpans: List<DismissedSession> = emptyList(), val chartData: List<ChartPoint> = emptyList(), val gapChartData: List<ChartPoint> = emptyList(),
@@ -329,7 +331,9 @@ class DashboardViewModel(private val repository: ActivityRepository, private val
                 _uiState.value.copy(
                     startTime = start, endTime = end, dateLabelRelative = relativeLabel, dateLabelExact = exactLabel, hasNextPeriod = hasNext, hasPreviousPeriod = hasPrev,
                     totalScreenTimeFormatted = TimeUtils.formatDuration(totalAppExecution), totalAppExecutionFormatted = TimeUtils.formatDuration(totalAppExecution),
+                    totalScreenTimeDetailed = TimeUtils.formatDurationDetailed(totalAppExecution), totalAppExecutionDetailed = TimeUtils.formatDurationDetailed(totalAppExecution),
                     totalOfflineTimeFormatted = TimeUtils.formatDuration(clampedOffline), totalCombinedTimeFormatted = TimeUtils.formatDuration(clampedCombined),
+                    totalOfflineTimeDetailed = TimeUtils.formatDurationDetailed(clampedOffline), totalCombinedTimeDetailed = TimeUtils.formatDurationDetailed(clampedCombined),
                     totalScreenTimeMillis = totalAppExecution, activityList = sortedList, appDetailChartData = appDetailChartData,
                     offlineDetailChartData = offlineDetailChartData, majorGaps = majorGaps,
                     dismissedScreenOffSpans = dismissedScreenOffList, chartData = chartData, gapChartData = gapChartData,

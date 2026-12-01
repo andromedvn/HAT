@@ -208,7 +208,7 @@ fun DashboardScreen(navController: NavController, viewModel: DashboardViewModel,
                         Column(modifier = Modifier.fillMaxWidth().animateContentSize(tween(400, easing = FastOutSlowInEasing)).tutorialTarget("chart", tourRegistry)) {
                             HatChart(
                                 chartScrollState = chartScrollState, animationSalt = uiState.animationSalt,
-                                title = "Activity Overview", subTitle = "Apps Usage + Offline Activity", totalTime = if (uiState.totalCombinedTimeFormatted.isNotEmpty()) uiState.totalCombinedTimeFormatted else "0m", 
+                                title = "Activity Overview", subTitle = "Apps Usage + Offline Activity", totalTime = if (uiState.totalCombinedTimeFormatted.isNotEmpty()) uiState.totalCombinedTimeFormatted else "0m", totalTimeDetailed = uiState.totalCombinedTimeDetailed,
                                 dataPoints = uiState.chartData, palette = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary), dateLabelRelative = uiState.dateLabelRelative, dateLabelExact = uiState.dateLabelExact,
                                 highlightedPoint = chartHighlight, hasNext = uiState.hasNextPeriod, hasPrev = uiState.hasPreviousPeriod, onPrevious = { viewModel.previousDay() }, onNext = { viewModel.nextDay() },
                                 onDateClick = { showDatePicker = true },
