@@ -94,7 +94,7 @@ The archive worker runs by default, every 12 hours, and a catch-up sync runs whe
 
 **App Usage Timeline**. See exactly which apps you used and for how long, down to the session level. Each app entry can be drilled into to view individual session clusters: when you opened it, when you closed it, and how long each session lasted.
 
-**Stacked Bars:** Tap a bar in the chart to see the split of screen time to offline gaps for that hour.
+**Stacked Bars:** Tap a bar in the chart to see the split between app usage and labeled activity for that hour.
 
 **Bi-Directional Highlighting:** Long-pressing a gap or app card automatically scrolls the chart to that exact block of time and highlights it. Long-pressing a bar in the chart auto-scrolls to the timeline below it and highlights the cards in that timeframe.
 
@@ -110,9 +110,9 @@ The archive worker runs by default, every 12 hours, and a catch-up sync runs whe
 
 ### Export & Integrations
 
-**Daily Text Summary**. Copies a plain-text summary of a single day's app usage, labelled offline activities, and totals to your clipboard. The section headers are written as `[Offline Activities]`, `[App Usage]`, and `[Totals]`, bracketed labels, not Markdown headings, so they paste cleanly into a note or an LLM prompt without rendering as literal `##` syntax. (An earlier version of this README described it as a "Markdown Summary" and recommended Obsidian/Notion; the output has never been Markdown.)
+**Daily Text Summary**. Copies a plain-text summary of a single day's app usage, labeled activities, and totals to your clipboard. The section headers are written as `[Labeled Activities]`, `[App Usage]`, and `[Totals]`, bracketed labels, not Markdown headings, so they paste cleanly into a note or an LLM prompt without rendering as literal `##` syntax. (An earlier version of this README described it as a "Markdown Summary" and recommended Obsidian/Notion; the output has never been Markdown.)
 
-**Master Vault (Backup & Restore)**. Your entire local database, app usage history, offline logs, hidden apps, dismissed sessions, dismissed screen-off gaps, can be exported as a single integrity-signed `.zip` file called the Master Vault. There is no encryption: the zip entries are plain files. What the export gives you is tamper detection, an HMAC-SHA256 signature over the contents, so a file that was modified or corrupted after export is rejected on import instead of being silently loaded.
+**Master Vault (Backup & Restore)**. Your entire local database, app usage history, labeled activity logs, hidden apps, dismissed sessions, dismissed screen-off gaps, can be exported as a single integrity-signed `.zip` file called the Master Vault. There is no encryption: the zip entries are plain files. What the export gives you is tamper detection, an HMAC-SHA256 signature over the contents, so a file that was modified or corrupted after export is rejected on import instead of being silently loaded.
 
 ### Screen-Off Activity
 
@@ -138,17 +138,16 @@ The archive sync:
 
 ### Dynamic Theme Engine
 
-HAT supports three theme modes:
+HAT supports two selectable theme modes:
 
 - **Dynamic Material (Material You)**. On Android 12+, the theme derives its colors from your wallpaper using Android's system dynamic color. The entire app, backgrounds, borders, icons, text, adapts to your phone's accent color.
 - **Custom Material**. You type a hex color and the whole app, including the launcher-styled preview of every element, derives its monochromatic palette from it. The preview updates as you type.
-- **Static Default**. The classic deep orange palette (`#FF8000`) if you prefer the shipped look or are on Android 11 or earlier.
 
-On devices below Android 12, the dynamic mode falls back to a monochromatic palette generated from the wallpaper's dominant color, a downsampled average the extractor computes with AndroidX color utilities.
+On devices below Android 12, the dynamic mode falls back to a monochromatic palette generated from the wallpaper's dominant color, a downsampled average the extractor computes with AndroidX color utilities. If dynamic colors and wallpaper extraction are unavailable, HAT uses its static default palette.
 
 ### Settings
 
-Four settings. Everything else was removed because one honest number beat overlapping ones.
+Four engine controls. Theme, seconds, data, and backup controls live alongside them in Settings.
 
 | Setting | What it does |
 |---|---|
@@ -229,7 +228,7 @@ HAT uses MVVM with Jetpack Compose. A few of the design decisions are non-obviou
 ```
 Total day window [00:00 → 24:00]
   minus  app usage intervals
-  minus  offline activity intervals
+  minus  labeled activity intervals
   minus  screen-off spans
   ──────────────────────────────
 = Unlabeled gaps
@@ -264,7 +263,7 @@ What replaced the removed features is quieter and more honest: every unexplained
 
 HAT uses a single `hat_heuristic.db` database with Write-Ahead Logging enabled.
 
-**`offline_activities`**. Stores user-created offline log entries.
+**`offline_activities`**. Stores user-created labeled activity entries.
 
 | Column | Type | Description |
 |---|---|---|
@@ -287,7 +286,9 @@ A unique index on `(package_name, start_millis, end_millis)` prevents duplicate 
 
 **`raw_usage_events`** (schema version 4). The raw event stream as drained from `UsageStatsManager`: timestamp, event type, package, class. This is what gap evidence reads; every future day carries full presence proof.
 
-**`ignored_sessions`** and **`ack_ghosts`**. Legacy suppression tables from the removed idle features. Both were emptied in the version 5 upgrade and are kept only so old vault files still restore.
+**`ignored_sessions`**. App intervals the user converted into a labeled activity. These records prevent the original app time from being counted again after conversion. They are active product data, not a removed feature.
+
+**`ack_ghosts`**. Legacy acknowledgment rows from the removed idle features. The version 5 upgrade emptied them, and they remain only so old vault files still restore.
 
 **`screen_off_dismissed`** (schema version 3, 2026-10-16). Screen-Off Activity spans the user sent back to usage. Same shape as `archived_app_usage` (`package_name`, `start_millis`, `end_millis`, with a unique index on the triple). The engine merges these back into the app's totals so the same span never resurfaces as screen-off again.
 
@@ -346,7 +347,7 @@ aapt dump permissions app-release.apk
 #    would say so). This release carries the fingerprint below; if the cert
 #    says DEBUG, you are not holding the real release.
 keytool -printcert -jarfile app-release.apk
-#   SHA-256: A8:DA:E3:05:7F:3A:AC:4A:B8:95:50:5C:7B:07:E0:1D:64:3A:F3:E2:5B:C3:6E:D0:82:F2:D0:28:9D:95:B6:EC
+#   SHA-256: F6:55:2D:DB:2E:CD:02:47:C8:6A:EC:00:A4:0F:1C:97:41:6D:5D:F8:7C:CF:10:FA:00:52:00:97:61:96:42:44
 
 # 3. The file itself, compare against the SHA-256 in the release notes:
 sha256sum app-release.apk
@@ -424,7 +425,6 @@ app/src/main/kotlin/andromedvn/heuristic/activity/tracker/
 │
 ├── worker/
 │   ├── ArchiveSyncWorker.kt         # CoroutineWorker for background history archiving
-│   ├── AutoBackupWorker.kt          # Scheduled Rolling Vault writer
 │   └── WorkerScheduler.kt           # WorkManager setup and cancellation
 │
 ├── domain/
@@ -455,11 +455,11 @@ app/src/main/kotlin/andromedvn/heuristic/activity/tracker/
 │
 ├── ui/
 │   ├── screens/
-│   │   ├── DashboardScreen.kt       # Main timeline + app + offline activity lists
+│   │   ├── DashboardScreen.kt       # Main timeline + app + labeled activity lists
 │   │   ├── ActivityDetailsScreen.kt # Drill-down session view for apps or offline items
 │   │   ├── LabelGapsScreen.kt       # Gaps, screen-off activity, and gap evidence resolution
 │   │   ├── PermissionScreen.kt      # Onboarding, "How HAT Works", vault restore
-│   │   ├── OfflineStatsScreen.kt    # Dedicated analytics for offline logs
+│   │   ├── OfflineStatsScreen.kt    # Dedicated analytics for labeled activity logs
 │   │   ├── AppUsageStatsScreen.kt   # Dedicated analytics for app usage
 │   │   ├── SettingsScreen.kt       # Engine config, vault, hidden apps, support, about
 │   │   ├── HatSplashScreen.kt       # Animated splash with custom HAT logo drawing
@@ -537,7 +537,7 @@ Yes. HAT contains a hidden Developer Diagnostics screen. By tapping the "HAT" he
 
 **Is this available on F-Droid or Google Play?**
 
-No, and that is a decision rather than a pending step. HAT is distributed through [GitHub Releases](https://github.com/andromedvn/HAT/releases) only. An F-Droid request for approval was opened and later closed; it is not being pursued. Play Store distribution is not planned.
+Not yet on F-Droid. HAT is currently distributed through [GitHub Releases](https://github.com/andromedvn/HAT/releases). F-Droid inclusion is in progress in [fdroiddata!56533](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/56533) and [RFP #3896](https://gitlab.com/fdroid/rfp/-/issues/3896). Play Store distribution is not planned.
 
 **Who built this?**
 
@@ -579,8 +579,9 @@ If that does not work for you, a **commercial licence** is available. It permits
 use in closed-source products and internal network deployments without a
 disclosure obligation, and includes support from the maintainer.
 
-Commercial licensing is negotiated directly. There is no store, no in-app
-purchase, and no listing. HAT is distributed through GitHub Releases only.
+Commercial licensing is negotiated directly. There is no in-app purchase or
+commercial store listing. HAT is currently distributed through GitHub Releases
+while F-Droid inclusion is in progress.
 Open an issue on this repository describing your use case, or use the contact
 method on my [GitHub profile](https://github.com/andromedvn).
 

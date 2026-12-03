@@ -25,6 +25,9 @@ class DailySummaryTextTest {
         assertTrue(output.contains("- App 17: 17m 17s"))
         assertTrue(output.contains("- Sleep: 12h 1m 49s"))
         assertTrue(output.contains("Total Accounted Time: 12h 1m 49s"))
+        assertTrue(output.contains("[Labeled Activities]"))
+        assertTrue(output.contains("Labeled Activity: 12h 1m 49s"))
+        assertFalse(output.contains("Offline Act"))
         assertFalse(output.contains("Total Tracked"))
     }
 

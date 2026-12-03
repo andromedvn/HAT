@@ -2,9 +2,9 @@
 
 All notable changes to HAT are documented here.
 
-HAT is released through **GitHub Releases only**, it is intentionally not
-published to Google Play or F-Droid. See [RELEASE.md](RELEASE.md) for the
-build, signing, and tagging procedure.
+HAT is currently distributed through **GitHub Releases**. F-Droid inclusion is
+in progress, and Google Play distribution is not planned. See
+[RELEASE.md](RELEASE.md) for the build, signing, and tagging procedure.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and HAT uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).

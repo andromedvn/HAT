@@ -42,8 +42,8 @@ object DashboardTourSteps {
         // Dashboard
         TourStep("timeSelector", SCREEN_DASHBOARD, SCREEN_DASHBOARD, "This part lets you view different time windows: day, week, or month.", "timeSelector"),
         TourStep("chart", SCREEN_DASHBOARD, SCREEN_DASHBOARD, "This is the chart. Tap a bar to see the time and activity details inside it, or long press a bar to highlight the apps that were present that hour.", "chart"),
-        TourStep("statCards", SCREEN_DASHBOARD, SCREEN_DASHBOARD, "These cards show the totals. Apps Usage is your total screen time, and Offline Activity is your total labeled gaps.", "statCards"),
-        TourStep("appRows", SCREEN_DASHBOARD, SCREEN_DASHBOARD, "This is the session list. It fills with app usage cards and your offline activity cards. Long press a card to highlight its bars in the chart; tap one to open its detailed session breakdown.", "appRows"),
+        TourStep("statCards", SCREEN_DASHBOARD, SCREEN_DASHBOARD, "These cards show the totals. Apps Usage is your total screen time, and Labeled Activity is your total labeled gaps.", "statCards"),
+        TourStep("appRows", SCREEN_DASHBOARD, SCREEN_DASHBOARD, "This is the session list. It fills with app usage cards and your labeled activity cards. Long press a card to highlight its bars in the chart; tap one to open its detailed session breakdown.", "appRows"),
         // Transition: the real Label Gaps button pulses; tapping it opens the screen.
         TourStep("labelGaps", SCREEN_DASHBOARD, SCREEN_DASHBOARD, "This button opens the unlabeled gaps screen. Tap to open it.", "labelGaps", transitionKey = "labelGaps"),
         // Gaps screen

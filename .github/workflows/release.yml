@@ -24,6 +24,11 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
+      # A tag must never publish ahead of the separately scheduled test workflow.
+      # These gates live in the release job so a failure stops publication.
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
+
       - name: Restore signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -36,8 +41,8 @@ jobs:
           keyPassword=${{ secrets.RELEASE_KEY_PASSWORD }}
           EOF
 
-      - name: Build release APK
-        run: ./gradlew assembleRelease --no-daemon --console=plain
+      - name: Build and lint release APK
+        run: ./gradlew :app:assembleRelease :app:lintRelease --no-daemon --console=plain
 
       - name: Publish to the GitHub Release
         env:

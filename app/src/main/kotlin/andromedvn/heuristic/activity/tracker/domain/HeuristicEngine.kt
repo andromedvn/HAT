@@ -100,7 +100,7 @@ class HeuristicEngine(private val repository: ActivityRepository, private val en
      * Resolution semantics, kept strictly one-way:
      *  - DISMISSED spans (stored in screen_off_dismissed) count as usage
      *    again; they are subtracted here and added back by getAppUsage.
-     *  - LABELED spans are covered by an offline activity; any overlap with
+     *  - LABELED spans are covered by a labeled activity; any overlap with
      *    offline rows is subtracted here and NOT added back anywhere. The
      *    label owns that time now.
      */
@@ -174,7 +174,7 @@ class HeuristicEngine(private val repository: ActivityRepository, private val en
         // therefore produced two items that both carried the same `id` (the
         // title), so both rendered into the same LazyColumn slot and Compose threw
         // `IllegalArgumentException: Key "offline_sleep" was already used` the moment
-        // the user tapped Total Offline Time. This stayed hidden for as long as the
+        // the user tapped Total Labeled Activity. This stayed hidden for as long as the
         // offline read returned nothing at all (see OfflineOverlapSql).
         //
         // One title is one activity, so it must be one row. The icon is display
@@ -484,12 +484,12 @@ class HeuristicEngine(private val repository: ActivityRepository, private val en
             val segs = mutableListOf<String>()
             
             if (mode == ChartMode.DASHBOARD || mode == ChartMode.GAPS) { 
-                vals.add((aTime / bucketMillis).coerceIn(0f, 1f)); vals.add((oTime / bucketMillis).coerceIn(0f, 1f))
+                vals.add(chartBucketFraction(aTime, bucketStart, bucketEnd)); vals.add(chartBucketFraction(oTime, bucketStart, bucketEnd))
                 segs.add(TimeUtils.formatDurationCompact(aTime)); segs.add(TimeUtils.formatDurationCompact(oTime))
             } else if (mode == ChartMode.APP_USAGE || (mode == ChartMode.DETAIL && appIntervals.isNotEmpty())) { 
-                vals.add((aTime / bucketMillis).coerceIn(0f, 1f)); segs.add(TimeUtils.formatDurationCompact(aTime))
+                vals.add(chartBucketFraction(aTime, bucketStart, bucketEnd)); segs.add(TimeUtils.formatDurationCompact(aTime))
             } else { 
-                vals.add((oTime / bucketMillis).coerceIn(0f, 1f)); segs.add(TimeUtils.formatDurationCompact(oTime))
+                vals.add(chartBucketFraction(oTime, bucketStart, bucketEnd)); segs.add(TimeUtils.formatDurationCompact(oTime))
             }
             points.add(ChartPoint(label, vals, TimeUtils.formatDurationCompact(aTime + oTime), segs, fullLabel, syncTag, isCurrent, isFuture, isNextFuture))
         }

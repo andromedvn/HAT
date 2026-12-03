@@ -330,14 +330,16 @@ class OfflineStorage private constructor(private val context: Context) {
                                         accounted.add(fragStart to fragEnd)
                                         count++
                                     } else {
-                                        HatLogger.logError("OfflineStorage", "Vault Merge: Imported offline activity was rejected on write; not counted as merged.")
+                                        HatLogger.logError("OfflineStorage", "Vault Merge: Imported labeled activity was rejected on write; not counted as merged.")
                                     }
                                 }
                             } else {
                                 skipped++
-                                HatLogger.logError("OfflineStorage", "Vault Merge: Imported label fully overlapped existing time; nothing survived to shard.")
                             }
                             chunkTx(currentDb, count)
+                        }
+                        if (skipped > 0) {
+                            HatLogger.log("OfflineStorage: Vault Merge skipped $skipped imported labels already represented on this device.")
                         }
                         currentDb.setTransactionSuccessful()
                     } finally {
@@ -671,7 +673,7 @@ class OfflineStorage private constructor(private val context: Context) {
     }
 
     /**
-     * Clears the idle-suppression records whose stored window is exactly
+     * Clears the conversion-suppression records whose stored window is exactly
      * (startMillis, endMillis), for every package at once.
      *
      * The match is EXACT, not overlapping: a row is removed only when its
@@ -682,7 +684,7 @@ class OfflineStorage private constructor(private val context: Context) {
      * (different bounds) is left alone.
      *
      * The package name is deliberately NOT part of the predicate. An
-     * [IgnoredSession] suppresses app time that ghost detection decided was idle;
+     * [IgnoredSession] suppresses app time the user converted to an labeled activity;
      * if that time sat inside a window the user has now unlabelled, the window is
      * no longer known to be offline and every app's suppressed time in it should
      * come back - not just the one the label happened to be attributed to. Scoping

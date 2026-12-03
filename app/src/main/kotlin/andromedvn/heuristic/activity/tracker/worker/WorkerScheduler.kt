@@ -10,11 +10,11 @@ object WorkerScheduler {
     private const val BACKUP_WORK_NAME = "HatRollingVaultWork"
 
     /**
-     * Rolling backup was removed by owner decision. The legacy setting remains
-     * serialized only for compatibility; every call cancels the old job so an
-     * upgrade cannot leave a background vault writer running.
+     * Rolling backup was removed by owner decision. Every call cancels the old
+     * job so an upgrade cannot leave a background vault writer running. Old
+     * vault settings decode through ignoreUnknownKeys without a dead parameter.
      */
-    fun updateWorkers(context: Context, archiveHours: Int, backupHours: Int) {
+    fun updateWorkers(context: Context, archiveHours: Int) {
         val workManager = WorkManager.getInstance(context)
 
         if (archiveHours > 0) {
@@ -27,6 +27,6 @@ object WorkerScheduler {
         }
 
         workManager.cancelUniqueWork(BACKUP_WORK_NAME)
-        HatProbe.event("workers.rolling_backup.removed", "legacy_interval" to backupHours)
+        HatProbe.event("workers.rolling_backup.removed")
     }
 }

@@ -2,7 +2,6 @@ package andromedvn.heuristic.activity.tracker.ui.components
 
 import andromedvn.heuristic.activity.tracker.domain.ChartMode
 import andromedvn.heuristic.activity.tracker.domain.ChartPoint
-import andromedvn.heuristic.activity.tracker.domain.ChartHeaderLayout
 import andromedvn.heuristic.activity.tracker.domain.ChartHeaderPrecision
 import andromedvn.heuristic.activity.tracker.domain.chartSyncKey
 import androidx.compose.animation.core.Animatable
@@ -176,7 +175,7 @@ fun HatChart(
                 val labelText = when {
                     selectedPoint != null && selectedStackIndex == -1 -> "Segment Total"
                     selectedPoint != null && selectedStackIndex == STACK_APPS -> "Apps Usage"
-                    selectedPoint != null && selectedStackIndex == STACK_OFFLINE -> "Offline Activity"
+                    selectedPoint != null && selectedStackIndex == STACK_OFFLINE -> "Labeled Activity"
                     else -> "Total Accounted Time"
                 }
                 val displayTime = when {
@@ -305,13 +304,16 @@ private fun ChartHeader(
     primaryColor: Color
 ) {
     val valueStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+    val titleStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+    val subTitleStyle = MaterialTheme.typography.bodySmall
+    val labelStyle = MaterialTheme.typography.labelSmall
     val timeAlpha by animateFloatAsState(targetValue = if (isZero) 0f else 1f, animationSpec = tween(400), label = "timeAlpha")
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val titleContent: @Composable (Modifier) -> Unit = { modifier ->
             Column(modifier = modifier) {
-                Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
-                if (subTitle != null) Text(subTitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(title, style = titleStyle, color = MaterialTheme.colorScheme.onSurface)
+                if (subTitle != null) Text(subTitle, style = subTitleStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
 
@@ -322,15 +324,25 @@ private fun ChartHeader(
         } else {
             val density = LocalDensity.current
             val measurer = rememberTextMeasurer()
-            val availablePx = with(density) {
-                minOf(150.dp.toPx(), (maxWidth - 100.dp).toPx().coerceAtLeast(0f)).toInt()
+            val leftContentWidthPx = maxOf(
+                with(density) { 100.dp.toPx() }.toInt(),
+                measurer.measure(AnnotatedString(title), titleStyle).size.width,
+                subTitle?.let { measurer.measure(AnnotatedString(it), subTitleStyle).size.width } ?: 0
+            )
+            // Re-measure on every composition. Caching here can keep stale text
+            // after a runtime font-scale change. Both sides must fit the row.
+            val choice = ChartHeaderPrecision.chooseInRow(
+                compact = compactValue,
+                detailed = detailedValue,
+                label = label,
+                maxWidthPx = with(density) { maxWidth.toPx() }.toInt(),
+                leftContentWidthPx = leftContentWidthPx,
+                spacingPx = with(density) { 8.dp.toPx() }.toInt(),
+                maxValueWidthPx = with(density) { 150.dp.toPx() }.toInt()
+            ) { text ->
+                val style = if (text == label) labelStyle else valueStyle
+                measurer.measure(AnnotatedString(text), style).size.width
             }
-            // Re-measure on every composition. Caching here can keep a stale
-            // detailed value after a runtime font-scale change.
-            val choice = ChartHeaderPrecision.choose(compactValue, detailedValue, availablePx) { text ->
-                measurer.measure(AnnotatedString(text), valueStyle).size.width
-            }
-            val stacked = choice.layout == ChartHeaderLayout.STACK
             val valueContent: @Composable (Modifier) -> Unit = { modifier ->
                 Column(
                     horizontalAlignment = Alignment.End,
@@ -339,9 +351,9 @@ private fun ChartHeader(
                     if (label != null) {
                         Text(
                             label,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = labelStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = if (stacked) 2 else 1,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.End
                         )
@@ -350,27 +362,21 @@ private fun ChartHeader(
                         choice.text,
                         style = valueStyle,
                         color = primaryColor,
-                        maxLines = if (stacked) 2 else 1,
-                        softWrap = stacked,
+                        maxLines = 1,
+                        softWrap = false,
                         textAlign = TextAlign.End
                     )
                 }
             }
 
-            if (stacked) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    titleContent(Modifier.fillMaxWidth())
-                    valueContent(Modifier.fillMaxWidth().padding(top = 8.dp))
-                }
-            } else {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    titleContent(Modifier.weight(1f).widthIn(min = 100.dp))
-                    valueContent(Modifier.widthIn(max = 150.dp))
-                }
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                titleContent(Modifier.weight(1f).widthIn(min = 100.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                valueContent(Modifier.widthIn(max = 150.dp))
             }
         }
     }

@@ -20,7 +20,7 @@ package andromedvn.heuristic.activity.tracker.data
  *
  * So on the build the user was running, a label saved through the overlap predicate
  * was written to disk correctly and then read back as if it did not exist: the gap
- * stayed "Unlabeled Gap" and Total Offline Time read 0m.
+ * stayed "Unlabeled Gap" and Total Labeled Activity read 0m.
  *
  * CORRECTION (2026-09-30): an earlier version of this comment claimed this affected
  * every label HAT ever saved and that the released version (origin/main) was

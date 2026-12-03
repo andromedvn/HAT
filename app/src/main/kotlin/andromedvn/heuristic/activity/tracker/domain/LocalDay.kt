@@ -91,6 +91,13 @@ fun endOfLocalDay(millis: Long): Long =
         set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 999)
     }.timeInMillis
 
+/** Fraction of a real chart bucket covered by a duration. DST days are not 24h. */
+fun chartBucketFraction(durationMillis: Long, bucketStartMillis: Long, bucketEndMillis: Long): Float {
+    val bucketDuration = bucketEndMillis - bucketStartMillis
+    if (durationMillis <= 0L || bucketDuration <= 0L) return 0f
+    return (durationMillis / bucketDuration.toFloat()).coerceIn(0f, 1f)
+}
+
 /** The chart's 12-hour axis label ("12 AM", "1 AM", ..., "11 PM"). Was duplicated
  *  verbatim in HeuristicEngine and DashboardViewModel. */
 fun hourLabel(hour: Int): String = when (hour) {

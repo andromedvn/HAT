@@ -81,8 +81,8 @@ output.
 - [ ] `./gradlew assembleRelease` succeeds
 - [ ] `keytool -printcert` shows **your** fingerprint, not the debug one
 - [ ] `versionCode` incremented in `app/build.gradle.kts`
-- [ ] `versionName` set, and the `[1.1.2] - Unreleased` section of CHANGELOG.md folded
-      into a version heading (currently 1.1.2)
+- [ ] `versionName` set, and the `Unreleased` section of CHANGELOG.md folded
+      into the matching version heading
 - [ ] Privacy Policy and Terms published on GitHub Pages
 - [ ] CHANGELOG.md updated
 - [ ] APK tested on a real device **from the release build**, not debug; this is
@@ -91,8 +91,9 @@ output.
 
 ## Distribution
 
-HAT is distributed through GitHub Releases only. It is intentionally **not**
-published to Google Play or F-Droid. That is a decision, not a missing step: do not add a Play Console or F-Droid submission to the release procedure.
+HAT is currently distributed through GitHub Releases. F-Droid inclusion is in
+progress outside this release procedure. Google Play distribution is not
+planned. Do not add a Play Console or F-Droid submission to this procedure.
 
 ## Known gaps
 

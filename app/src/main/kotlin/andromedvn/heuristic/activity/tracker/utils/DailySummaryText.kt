@@ -14,7 +14,7 @@ object DailySummaryText {
     ): String = buildString {
         appendLine("HAT Daily Summary - $date")
         appendLine("-----------------------------------")
-        appendLine("[Offline Activities]")
+        appendLine("[Labeled Activities]")
         if (offline.isEmpty()) appendLine("None logged.")
         else offline.forEach { appendLine("- ${it.title}: ${TimeUtils.formatDurationDetailed(it.durationInMillis)}") }
 
@@ -24,7 +24,7 @@ object DailySummaryText {
 
         appendLine("\n[Totals]")
         appendLine("Screen Time: ${TimeUtils.formatDurationDetailed(screenTimeMillis)}")
-        appendLine("Offline Activity: ${TimeUtils.formatDurationDetailed(offlineMillis)}")
+        appendLine("Labeled Activity: ${TimeUtils.formatDurationDetailed(offlineMillis)}")
         appendLine("Total Accounted Time: ${TimeUtils.formatDurationDetailed(accountedMillis)}")
     }
 }

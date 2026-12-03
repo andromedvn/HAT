@@ -61,7 +61,7 @@ object HeuristicQuotes {
 
         // 4. The Past (Day View)
         return when (chartMode) {
-            ChartMode.GAPS -> "All accounted for.\nApp time and labeled offline activities cover this whole period. Nothing needs a labeling here."
+            ChartMode.GAPS -> "All accounted for.\nApp time and labeled activities cover this whole period. Nothing needs a label here."
             ChartMode.APP_USAGE -> "Hmm... No apps were present this hour.\nThe Label Gaps screen on the dashboard can log it."
             ChartMode.OFFLINE -> "Nothing here.\nGaps is where this time gets named."
             else -> "No screen activity or manual logs here\nTap View Unlabeled Gaps below and tell HAT what really happened."

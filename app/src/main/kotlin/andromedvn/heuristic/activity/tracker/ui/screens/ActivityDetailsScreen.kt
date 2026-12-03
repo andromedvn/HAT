@@ -175,7 +175,7 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
                     item {
                         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                             if (type == "app") HatDynamicHeader(title = "App Sessions", subtitle = "Detailed Breakdown") { IconButton(onClick = { showHideDialog = true }) { Icon(Icons.Default.VisibilityOff, contentDescription = "Hide", tint = MaterialTheme.colorScheme.primary) } }
-                            else HatDynamicHeader(title = "Breakdown", subtitle = "Detailed Offline Activity") { IconButton(onClick = { showEditDialog = true }) { Icon(Icons.Default.Edit, contentDescription = "Edit", tint = MaterialTheme.colorScheme.primary) }; IconButton(onClick = { showDeleteDialog = true }) { Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.primary) } }
+                            else HatDynamicHeader(title = "Breakdown", subtitle = "Detailed Labeled Activity") { IconButton(onClick = { showEditDialog = true }) { Icon(Icons.Default.Edit, contentDescription = "Edit", tint = MaterialTheme.colorScheme.primary) }; IconButton(onClick = { showDeleteDialog = true }) { Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.primary) } }
                         }
                     }
 
@@ -197,7 +197,7 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
                                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                                         Text(itemTitle, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         if (type == "app") Text(itemPack, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        else Text("Offline Activity", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), maxLines = 1)
+                                        else Text("Labeled Activity", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), maxLines = 1)
                                     }
                                 }
                             }

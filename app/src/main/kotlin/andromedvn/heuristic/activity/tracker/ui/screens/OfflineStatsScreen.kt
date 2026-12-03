@@ -161,13 +161,13 @@ fun OfflineStatsScreen(navController: NavController, viewModel: DashboardViewMod
                                         if (selectedTitles.size == allOffline.size) selectedTitles.clear() else { selectedTitles.clear(); selectedTitles.addAll(allOffline) }
                                     }) { Text(if (selectedTitles.size == uiState.activityList.filterIsInstance<OfflineActivityItem>().size) "Deselect All" else "Select All", color = MaterialTheme.colorScheme.primary) }
                                 }
-                            } else { HatDynamicHeader(title = "Offline Activities", subtitle = "Summarized Activities") }
+                            } else { HatDynamicHeader(title = "Labeled Activities", subtitle = "Summarized Activities") }
                         
                             TimeSelector(uiState.timeRange) { viewModel.setTimeRange(it) }
                             Spacer(modifier = Modifier.height(24.dp))
                             HatChart(
                                 chartScrollState = chartScrollState, animationSalt = uiState.animationSalt,
-                                title = "Offline Activity", subTitle = "Total Offline Activity", totalTime = uiState.totalOfflineTimeFormatted, totalTimeDetailed = uiState.totalOfflineTimeDetailed, dataPoints = uiState.offlineDetailChartData, palette = listOf(primaryColor), dateLabelRelative = uiState.dateLabelRelative, dateLabelExact = uiState.dateLabelExact, highlightedPoint = chartHighlight, hasNext = uiState.hasNextPeriod, hasPrev = uiState.hasPreviousPeriod, onPrevious = { viewModel.previousDay() }, onNext = { viewModel.nextDay() }, onDateClick = { showDatePicker = true }, onPointSelected = { event -> if (event == null) { viewModel.setChartHighlight(null); returnScrollIndex = -1 } else { viewModel.setChartHighlight(event) } }
+                                title = "Labeled Activity", subTitle = "Total Labeled Activity", totalTime = uiState.totalOfflineTimeFormatted, totalTimeDetailed = uiState.totalOfflineTimeDetailed, dataPoints = uiState.offlineDetailChartData, palette = listOf(primaryColor), dateLabelRelative = uiState.dateLabelRelative, dateLabelExact = uiState.dateLabelExact, highlightedPoint = chartHighlight, hasNext = uiState.hasNextPeriod, hasPrev = uiState.hasPreviousPeriod, onPrevious = { viewModel.previousDay() }, onNext = { viewModel.nextDay() }, onDateClick = { showDatePicker = true }, onPointSelected = { event -> if (event == null) { viewModel.setChartHighlight(null); returnScrollIndex = -1 } else { viewModel.setChartHighlight(event) } }
                             )
                             val showHint = chartHighlight != null && chartHighlight.point?.values?.all { it <= 0f } == true
                             EmptyBucketHintCard(
@@ -187,7 +187,7 @@ fun OfflineStatsScreen(navController: NavController, viewModel: DashboardViewMod
                     }
                     
                     if (offlineList.isEmpty()) {
-                        item { Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp)) { EmptyStateCard(Icons.AutoMirrored.Filled.DirectionsWalk, "Zero Offline Activities", "No offline activities logged for this period.") } }
+                        item { Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp)) { EmptyStateCard(Icons.AutoMirrored.Filled.DirectionsWalk, "No Labeled Activities", "No labeled activities logged for this period.") } }
                     } else {
                         val maxUsage = offlineList.maxOfOrNull { it.durationInMillis }?.toFloat() ?: 1f
                         itemsIndexed(offlineList, key = { _, item -> item.uniqueKey }) { _, item -> 

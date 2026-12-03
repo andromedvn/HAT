@@ -93,7 +93,7 @@ fun SettingsScreen(navController: NavController, repository: ActivityRepository)
     val updateSettings: (UserSettings) -> Unit = { newSet -> 
         scope.launch {
             storage.saveSettings(newSet)
-            WorkerScheduler.updateWorkers(context, newSet.archiveSyncIntervalHours, newSet.autoBackupIntervalHours)
+            WorkerScheduler.updateWorkers(context, newSet.archiveSyncIntervalHours)
         }
     }
 
@@ -254,9 +254,9 @@ fun SettingsScreen(navController: NavController, repository: ActivityRepository)
                 HatDynamicHeader(title = "Settings", subtitle = "App Configuration")
                 }
 
-                // GROUP 1: THEME ENGINE
+                // GROUP 1: APPEARANCE
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("THEME ENGINE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 4.dp, start = 4.dp))
+                    Text("APPEARANCE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 4.dp, start = 4.dp))
                     SettingsGroupParentCard {
                         ThemePreviewBox(MaterialTheme.colorScheme.primary)
                         ThemeOptionItem("Dynamic Material", "Extracts colors from system wallpaper.", currentSettings!!.themeType == ThemeType.DYNAMIC) { updateSettings(currentSettings!!.copy(themeType = ThemeType.DYNAMIC)) }
@@ -279,18 +279,19 @@ fun SettingsScreen(navController: NavController, repository: ActivityRepository)
                                 updateSettings(currentSettings!!.copy(staticColor = argbToStoredLong(newColor.toArgb())))
                             }
                         }
-                    }
+                        HatToggleItem(
+                            title = "Show seconds",
+                            subtitle = "Show seconds everywhere there is time",
+                            checked = currentSettings!!.showSecondsInSummaries
+                        ) { state -> updateSettings(currentSettings!!.copy(showSecondsInSummaries = state)) }
+                        HatSlidingSelector<SortType>("Dashboard Card Order", "Choose the order of apps and activities on the main dashboard cards.", SortType.dashboardOrder.map { it.dashboardLabel to it }, localSortType, "", { localSortType = it; updateSettings(currentSettings!!.copy(sortType = it)) }, null)
+                        }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
 
                 // GROUP 2: DATA CONTROL
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("DATA CONTROL", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 4.dp, start = 4.dp))
-                    HatToggleItem(
-                        title = "Show seconds",
-                        subtitle = "Show nonzero seconds on cards and chart totals when they fit. Details and exports always keep full precision.",
-                        checked = currentSettings!!.showSecondsInSummaries
-                    ) { state -> updateSettings(currentSettings!!.copy(showSecondsInSummaries = state)) }
                     SettingsItem("Daily Summary", "Copy a text summary of your timeline to the clipboard.") { showExportDatePicker = true }
                     SettingsItem("Hidden Apps", "Show or hide apps from your timeline.") { navController.navigate("hidden_apps") }
                     SettingsItem("Battery Optimization", "Keep the archive running by exempting HAT from battery optimization. Tap this if the onboarding battery exemption button does not work.") {
@@ -303,15 +304,9 @@ fun SettingsScreen(navController: NavController, repository: ActivityRepository)
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
 
-                // GROUP 3: HEURISTIC ENGINE
+                // GROUP 3: TRACKING
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("HEURISTIC ENGINE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 4.dp, start = 4.dp))
-                    // Selector convention (the owner's, 2026-10-23): the default
-                    // is always the leftmost option, on every dial. Recent is
-                    // the stored sort default, 12h is the sync default, 1 min
-                    // is the fresh gap default, 15 min is the fresh idle
-                    // default.
-                    HatSlidingSelector<SortType>("Global Timeline Sort", "Determines the order of apps and activities\non the main dashboard cards.", listOf("Recent" to SortType.RECENT, "Duration" to SortType.DURATION, "Chrono" to SortType.CHRONOLOGICAL), localSortType, "", { localSortType = it; updateSettings(currentSettings!!.copy(sortType = it)) }, null)
+                    Text("TRACKING", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 4.dp, start = 4.dp))
                     HatSlidingSelector<Int>("Gap Minimum", "Gaps shorter than what is set to this setting don't appear to declutter the timeline. A gap is time where you weren't on your phone.", listOf("1 min" to DetailLevel.ONE_MIN, "5 min" to DetailLevel.FIVE_MIN, "15 min" to DetailLevel.FIFTEEN_MIN, "Custom" to -1), if (currentSettings!!.detailLevel == DetailLevel.CUSTOM) currentSettings!!.customDetailMinutes else currentSettings!!.detailLevel, " min", { updateSettings(currentSettings!!.copy(detailLevel = it)) }, { customDialogSetting = "detail" })
                     HatSlidingSelector<Int>("Session Merge", "Visits to the same app separated by less than what is set to this setting become one session on the details screen.", DetailLevel.SESSION_MERGE_PRESETS + ("Custom" to -1), currentSettings!!.sessionMergeMinutes, " min", { updateSettings(currentSettings!!.copy(sessionMergeMinutes = it)) }, { customDialogSetting = "merge" })
                     HatSlidingSelector<Int>("Background History Sync", "Wakes up periodically to copy your usage history before Android deletes it. There is no Off: Android deletes old records, the archive keeps them.", listOf("12h" to 12, "6h" to 6, "2h" to 2, "Custom" to -1), currentSettings!!.archiveSyncIntervalHours, "h", { updateSettings(currentSettings!!.copy(archiveSyncIntervalHours = it)) }, { customDialogSetting = "archive" })

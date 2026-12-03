@@ -432,7 +432,7 @@ fun LabelGapsScreen(navController: NavController, dashboardViewModel: DashboardV
                             }
                             Box(modifier = Modifier.fillMaxWidth().height(52.dp).border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha=0.5f), RoundedCornerShape(50)).padding(4.dp)) {
                                 Box(modifier = Modifier.fillMaxHeight().aspectRatio(1f).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha=0.15f)).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) { Icon(Icons.Default.HourglassEmpty, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
-                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Tracked Offline Gaps", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Labeled Gaps", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
                             }
                             Spacer(modifier = Modifier.height(24.dp))
                             val totalGapMillis = uiState.majorGaps.sumOf { it.durationInMillis }

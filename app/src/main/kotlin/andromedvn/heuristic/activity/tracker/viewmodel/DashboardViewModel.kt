@@ -14,6 +14,7 @@ import andromedvn.heuristic.activity.tracker.domain.hourLabel
 import andromedvn.heuristic.activity.tracker.domain.startOfLocalDay
 import andromedvn.heuristic.activity.tracker.domain.HeuristicEngine
 import andromedvn.heuristic.activity.tracker.domain.hourBucketsOfDay
+import andromedvn.heuristic.activity.tracker.domain.chartBucketFraction
 import andromedvn.heuristic.activity.tracker.domain.ChartPoint
 import andromedvn.heuristic.activity.tracker.ui.components.HighlightEvent
 import andromedvn.heuristic.activity.tracker.utils.TimeUtils
@@ -73,7 +74,7 @@ class DashboardViewModel(private val repository: ActivityRepository, private val
     private var selectedWeekCal = Calendar.getInstance()
     private var selectedMonthCal = Calendar.getInstance()
     
-    private var currentSortType = SortType.RECENT
+    private var currentSortType = SortType.DURATION
     val currentSortTypeValue: SortType get() = currentSortType 
     private var lastSystemDay = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
     private var loadJob: Job? = null
@@ -311,12 +312,7 @@ class DashboardViewModel(private val repository: ActivityRepository, private val
                     DismissedSession(pkg, repository.getAppName(pkg), s, e)
                 }.sortedBy { it.startMillis }
 
-                // Two dials since 2026-10-23 (the owner's call): Gap Minimum
-                // carries stretches of silence, Idle Minimum carries the
-                // three question-card kinds. One number either flooded the
-                // questions or blinded the gaps; lived reality chose two.
                 val gapChartData = if (range == TimeRangeLabel.DAY) {
-                    val bucketMillis = 3600000f
                     // Calendar-walked buckets, not `midnight + i * 3_600_000L`:
                     // the fixed offset desynchronised from the wall clock after
                     // a DST transition (the 3 PM bucket covered real 2 PM) and
@@ -327,7 +323,7 @@ class DashboardViewModel(private val repository: ActivityRepository, private val
                         var gapTime = 0L
                         for (gap in majorGaps) { val s = maxOf(bucket.startMillis, gap.startMillis); val e = minOf(bucket.endMillis, gap.endMillis); if (e > s) gapTime += (e - s) }
                         val timeStr = TimeUtils.formatDuration(gapTime)
-                        ChartPoint(getHourLabel(bucket.startHour), listOf((gapTime / bucketMillis).coerceIn(0f, 1f)), timeStr, listOf(timeStr), fullDateLabel = "${getHourLabel(bucket.startHour)} - ${getHourLabel(bucket.endHour)}", syncTag = chartSyncKey(bucket.startMillis, TimeRangeLabel.DAY)) 
+                        ChartPoint(getHourLabel(bucket.startHour), listOf(chartBucketFraction(gapTime, bucket.startMillis, bucket.endMillis)), timeStr, listOf(timeStr), fullDateLabel = "${getHourLabel(bucket.startHour)} - ${getHourLabel(bucket.endHour)}", syncTag = chartSyncKey(bucket.startMillis, TimeRangeLabel.DAY))
                     } 
                 } else emptyList()
                 

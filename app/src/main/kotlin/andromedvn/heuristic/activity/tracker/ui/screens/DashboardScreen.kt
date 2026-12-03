@@ -209,7 +209,7 @@ fun DashboardScreen(navController: NavController, viewModel: DashboardViewModel,
                         Column(modifier = Modifier.fillMaxWidth().animateContentSize(tween(400, easing = FastOutSlowInEasing)).tutorialTarget("chart", tourRegistry)) {
                             HatChart(
                                 chartScrollState = chartScrollState, animationSalt = uiState.animationSalt,
-                                title = "Activity Overview", subTitle = "Apps Usage + Offline Activity", totalTime = if (uiState.totalCombinedTimeFormatted.isNotEmpty()) uiState.totalCombinedTimeFormatted else "0m", totalTimeDetailed = uiState.totalCombinedTimeDetailed,
+                                title = "Activity Overview", subTitle = "App + Labeled Activities", totalTime = if (uiState.totalCombinedTimeFormatted.isNotEmpty()) uiState.totalCombinedTimeFormatted else "0m", totalTimeDetailed = uiState.totalCombinedTimeDetailed,
                                 dataPoints = uiState.chartData, palette = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary), dateLabelRelative = uiState.dateLabelRelative, dateLabelExact = uiState.dateLabelExact,
                                 highlightedPoint = chartHighlight, hasNext = uiState.hasNextPeriod, hasPrev = uiState.hasPreviousPeriod, onPrevious = { viewModel.previousDay() }, onNext = { viewModel.nextDay() },
                                 onDateClick = { showDatePicker = true },
@@ -265,7 +265,7 @@ fun DashboardScreen(navController: NavController, viewModel: DashboardViewModel,
                         
                         Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max).tutorialTarget("statCards", tourRegistry), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             SummaryStatCard(modifier = Modifier.weight(1f).fillMaxHeight().tutorialTarget("statCardApps", tourRegistry), title = "Total Apps Usage", value = uiState.totalScreenTimeFormatted, onClick = { navController.navigate("app_usage_stats") })
-                            SummaryStatCard(modifier = Modifier.weight(1f).fillMaxHeight(), title = "Total Offline Activity", value = uiState.totalOfflineSummaryFormatted, onClick = { navController.navigate("offline_stats") })
+                            SummaryStatCard(modifier = Modifier.weight(1f).fillMaxHeight(), title = "Total Labeled Activity", value = uiState.totalOfflineSummaryFormatted, onClick = { navController.navigate("offline_stats") })
                         }
                         
                         Spacer(modifier = Modifier.height(24.dp))
@@ -282,7 +282,7 @@ fun DashboardScreen(navController: NavController, viewModel: DashboardViewModel,
                 if (!hasPermission) {
                     item { Box(modifier = Modifier.padding(horizontal = 20.dp)) { PermissionRequestCard(context) } }
                 } else if (uiState.activityList.isEmpty() && !uiState.isLoading) {
-                    item { Box(modifier = Modifier.padding(horizontal = 20.dp)) { EmptyStateCard(Icons.Default.Bedtime, "No Activity", "No sessions or offline logs found for this period.") } }
+                    item { Box(modifier = Modifier.padding(horizontal = 20.dp)) { EmptyStateCard(Icons.Default.Bedtime, "No Activity", "No sessions or labeled activities found for this period.") } }
                 } else {
                     val maxUsage = uiState.activityList.maxOfOrNull { it.durationInMillis }?.toFloat() ?: 1f
                     itemsIndexed(uiState.activityList, key = { _, it -> it.uniqueKey }) { itemIndex, item ->

@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
         // It deleted rows before the user saw anything, with no prompt, no undo, and no
         // record of what was removed. An earlier version of it grouped by time window
         // only and destroyed genuinely distinct labels. The user's decision (2026-10-01)
-        // is that duplicates are SHOWN inside Total Offline Time and the user chooses.
+        // is that duplicates are SHOWN inside Total Labeled Activity and the user chooses.
         //
         HatLogger.log("MainActivity: duplicate labels are reported, never auto-deleted")
 
@@ -117,7 +117,7 @@ class MainActivity : ComponentActivity() {
                         if (event == Lifecycle.Event.ON_RESUME) {
                             HatLogger.log("MainActivity: ON_RESUME (Global Propagation)")
                             repository.forceInvalidateCache()
-                            WorkerScheduler.updateWorkers(applicationContext, settings!!.archiveSyncIntervalHours, settings!!.autoBackupIntervalHours)
+                            WorkerScheduler.updateWorkers(applicationContext, settings!!.archiveSyncIntervalHours)
                             dashboardViewModel.triggerBackgroundArchiveSync()
                             
                             if (isFirstLaunch) {

@@ -1,4 +1,4 @@
-HAT (Heuristic Activity Tracker) is a completely passive, 100% local Android activity tracker that reconstructs your day by identifying offline gaps based on your app usage from OS data.
+HAT (Heuristic Activity Tracker) is a completely passive, 100% local Android activity tracker that reconstructs your day from app usage and the gaps you label yourself.
 
 How it Works:
 HAT reads Android's native usage stats to know when you were on your phone. When you aren't on your phone, it creates a "gap". You can leave that gap empty, or label it (e.g., "Sleeping", "Working", "Reading").

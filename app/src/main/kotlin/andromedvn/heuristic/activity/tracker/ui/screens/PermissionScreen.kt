@@ -171,7 +171,7 @@ val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.O
                             Spacer(modifier = Modifier.height(24.dp))
                             PrivacyPoint(Icons.Default.Splitscreen, "Active apps and empty gaps are shown exactly as they happened.")
                             Spacer(modifier = Modifier.height(24.dp))
-                            PrivacyPoint(Icons.Default.Edit, "Label offline gaps or leave them empty, you decide.")
+                            PrivacyPoint(Icons.Default.Edit, "Label gaps or leave them empty, you decide.")
                             Spacer(modifier = Modifier.height(24.dp))
                             PrivacyPoint(Icons.Default.Security, "No internet permission. Nothing can leave this phone.")
                         }

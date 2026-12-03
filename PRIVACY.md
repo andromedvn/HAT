@@ -13,7 +13,7 @@ title: Privacy Policy - HAT
 
 ## The Short Version
 
-HAT works entirely on your device. Nothing you do in the app is sent anywhere. The developer cannot see your timeline, your offline logs, your settings, or anything else you create in HAT, not because of policy, but because the app has no internet permission and no server infrastructure to receive it.
+HAT works entirely on your device. Nothing you do in the app is sent anywhere. The developer cannot see your timeline, your labeled activity logs, your settings, or anything else you create in HAT, not because of policy, but because the app has no internet permission and no server infrastructure to receive it.
 
 This policy explains in plain terms exactly what data HAT reads and stores locally, what it does not do, and what rights you have under the laws that may apply to you.
 
@@ -69,7 +69,7 @@ HAT does **not** read:
 - Clipboard contents
 - Photographs, media files, or any personal documents
 
-This data is read from the OS on demand, when you open the app or navigate to a specific date, and is processed in memory to build your timeline. The raw OS event stream is not stored by HAT in any persistent form. Only derived data (the archived usage intervals described in Section 4.2) is saved to the local database.
+This data is read from the OS on demand, when you open the app or navigate to a specific date. HAT stores derived usage intervals and a local raw event record containing the timestamp, event type, package name, and class name. The raw record lets HAT reconstruct sessions and show gap evidence before Android deletes the original OS history. Nothing from this record is transmitted off the device.
 
 ### 4.2 Archived App Usage Intervals
 
@@ -79,7 +79,7 @@ What is stored per entry: package name, session start time (Unix milliseconds), 
 
 This data never leaves your device. It is stored in the application's private internal storage (`/data/data/andromedvn.heuristic.activity.tracker/`), which other applications cannot read without root privileges.
 
-### 4.3 Offline Activity Logs
+### 4.3 Labeled Activity Logs
 
 For example, when you manually label a gap in your timeline recording that you were "Sleeping" from 11 PM to 7 AM, HAT stores this entry in the local database with:
 
@@ -95,9 +95,9 @@ You wrote this. You own it. You can edit or delete it at any time from within th
 HAT stores your preferences using Android's **Jetpack DataStore** library, in a file within the app's private storage. These include:
 
 - Theme choice (Dynamic, Static, or a custom accent color)
-- Dashboard sort order
+- Dashboard sort order and Show seconds preference
 - Gap Minimum (stretches of recorded silence shorter than this don't appear)
-- Background archive sync interval in hours
+- Session Merge and background archive sync intervals
 - The list of applications you have hidden from your dashboard
 - Timestamps of ghost sessions you have dismissed or acknowledged
 
@@ -121,7 +121,7 @@ These files exist so that if you want to report a bug, you can share the relevan
 HAT's "Backup Master Vault" feature exports a `.zip` file containing:
 
 - A JSON-encoded snapshot of your preferences, hidden apps, dismissed sessions, and acknowledged ghost sessions
-- A copy of the raw SQLite database containing your archived usage intervals and offline activity logs
+- A copy of the raw SQLite database containing your archived usage intervals and labeled activity logs
 - An HMAC-SHA256 cryptographic signature verifying the integrity of the above two files
 
 Once you export this file, it is saved to whatever location you choose on your device or connected storage. At that point, the file is entirely under your control. The developer has no involvement in, or access to, its contents. The vault is signed so that corrupt or tampered files can be detected on import. That protects you, not the developer.
@@ -194,7 +194,7 @@ HAT does not apply encryption-at-rest to the local database. The database is pro
 
 Your data is retained until you delete it. HAT offers several deletion paths:
 
-- **Individual offline activity logs:** Delete from within the app.
+- **Individual labeled activity logs:** Delete from within the app.
 - **All stored data:** Use "Factory Reset Engine" in the crash recovery screen to wipe the database and reset preferences.
 - **Crash and diagnostic logs:** Use "Clear Diagnostic Logs" in the Diagnostics screen.
 - **Full deletion:** Uninstalling HAT removes all data in the app's private internal storage. On some Android versions, residual files may remain in shared storage if you exported files there, delete those manually.
@@ -213,7 +213,7 @@ Because all HAT data is local and you are the sole data controller, you exercise
 | Access | All data is visible in the app. Vault export gives you a complete copy. |
 | Portability | "Backup Master Vault" exports everything as a structured archive. |
 | Erasure | "Factory Reset Engine" or uninstall. |
-| Correction | Offline logs can be edited. Dismissed ghost sessions can be restored. |
+| Correction | Labeled activity logs can be edited. Dismissed ghost sessions can be restored. |
 | Restrict processing | Revoke Usage Access permission in Android Settings. |
 | Reduce background processing | Set Background History Sync in Settings to 6 hours, 2 hours, or a custom interval. There is no Off: the archive worker is what keeps your history alive before Android deletes it. |
 
@@ -245,7 +245,7 @@ Not every country has a named exemption for purely personal processing, but the 
 |---|---|
 | Right to be informed | This policy is the disclosure. |
 | Right to access | Everything is visible in the app, at full resolution. |
-| Right to correction | Edit any offline log entry in the app. |
+| Right to correction | Edit any labeled activity entry in the app. |
 | Right to erasure | Factory Reset Engine, or uninstall. |
 | Right to data portability | Master Vault export. |
 | Right to object / withdraw | Revoke Usage Access in Android Settings. |

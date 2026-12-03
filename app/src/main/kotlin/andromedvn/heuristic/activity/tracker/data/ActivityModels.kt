@@ -8,7 +8,15 @@ import andromedvn.heuristic.activity.tracker.domain.NavRouteCodec
 
 enum class TimeRangeLabel { DAY, WEEK, MONTH }
 enum class ThemeType { DYNAMIC, STATIC }
-enum class SortType { RECENT, CHRONOLOGICAL, DURATION }
+enum class SortType(val dashboardLabel: String) {
+    RECENT("Newest"),
+    CHRONOLOGICAL("Earliest"),
+    DURATION("Longest");
+
+    companion object {
+        val dashboardOrder = listOf(DURATION, RECENT, CHRONOLOGICAL)
+    }
+}
 enum class ProcessCategory { STANDARD, SYSTEM_UI, LAUNCHER, SELF }
 
 /**
@@ -26,7 +34,7 @@ data class GapNeighbor(
 @Serializable
 data class UserSettings(
     val themeType: ThemeType = ThemeType.STATIC,
-    val sortType: SortType = SortType.RECENT,
+    val sortType: SortType = SortType.DURATION,
     val staticColor: Long = 0xFFFF8000,
     val extractedColor: Long = 0xFF4287F5,
     val hasSeenOnboarding: Boolean = false,
@@ -39,11 +47,6 @@ data class UserSettings(
     /** UI-only preference. Missing/old vault settings default to compact summaries. */
     val showSecondsInSummaries: Boolean = false,
     val sessionMergeMinutes: Int = 1,
-    // Legacy serialized rolling-backup settings retained only so old vaults
-    // still decode. The feature is removed; WorkerScheduler always cancels the
-    // old HatRollingVaultWork job regardless of these values.
-    val autoBackupUri: String = "",
-    val autoBackupIntervalHours: Int = 0,
     /**
      * Gap Minimum (2026-10-18, split from the question dial 2026-10-23):
      * stretches of recorded silence shorter than this never appear.
