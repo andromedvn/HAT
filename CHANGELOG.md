@@ -9,6 +9,32 @@ in progress, and Google Play distribution is not planned. See
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and HAT uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2026-12-04
+
+### Added
+
+- **Show seconds** in Appearance for compact cards and chart totals when they fit.
+- **Dashboard Card Order** with plain Longest, Newest, and Earliest choices. New installs start with Longest.
+- **350 JVM unit tests** covering archive synchronization, legacy vault compatibility, chart geometry, public naming, and Settings contracts.
+
+### Changed
+
+- **Offline Activity** is now **Labeled Activity** across the app, tour, summaries, documentation, and store metadata.
+- Settings groups are now **Appearance**, **Data Control**, and **Tracking**. Theme, seconds, and card ordering live together.
+- Chart headers keep the title and total side by side. Long values use compact text rather than increasing the header height.
+- Dashboard subtitle is now **App + Labeled Activities**.
+- Rolling backup and its dead settings were removed. Legacy vault data and settings still restore.
+- Tag releases now require unit tests, a release build, and release lint before publication.
+
+### Fixed
+
+- Raw vault history restores without duplicate raw events, and archive catch-up drains raw events once per run.
+- Archive lock contention no longer reports a successful catch-up without progress.
+- Chart ratios now use real bucket durations on 23-hour and 25-hour days.
+- Screen-off cards and every other unified activity card have a working destination.
+- Repeated duplicate-label imports produce one informational summary instead of an error flood.
+- The README signing fingerprint, raw-event privacy wording, and current F-Droid submission status are corrected.
+
 ## [1.1.2] - Unreleased
 
 **Made by hand**
@@ -518,6 +544,7 @@ Activity, and gap explainers.
 
 - Initial public release of the rewritten timeline UI.
 
+[1.2.1]: https://github.com/andromedvn/HAT/compare/v1.2.0...v1.2.1
 [1.1.2]: https://github.com/andromedvn/HAT/compare/v1.1.1...HEAD
 [1.1.1]: https://github.com/andromedvn/HAT/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/andromedvn/HAT/releases/tag/v1.1.0

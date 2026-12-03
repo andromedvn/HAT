@@ -1,0 +1,7 @@
+HAT 1.2.1 improves clarity, compatibility, and release reliability.
+
+- Appearance settings with seconds and plain dashboard card ordering
+- Labeled Activity naming and compact side-by-side chart headers
+- More reliable raw history, archive sync, and vault merging
+- DST-correct charts, legacy compatibility, and reduced duplicate logging
+- Releases now require tests, a release build, and release lint
