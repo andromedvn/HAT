@@ -103,6 +103,7 @@ fun HatChart(
     totalTimeDetailed: String? = null,
     dataPoints: List<ChartPoint>,
     palette: List<Color> = emptyList(), 
+    singleSeriesLabel: String? = null,
     dateLabelRelative: String = "", 
     dateLabelExact: String = "",
     highlightedPoint: HighlightEvent? = null, 
@@ -173,6 +174,7 @@ fun HatChart(
             }
             if (totalTime != null) {
                 val labelText = when {
+                    selectedPoint != null && selectedStackIndex == -1 && selectedPoint?.values?.count { it > 0f } == 1 && singleSeriesLabel != null -> singleSeriesLabel
                     selectedPoint != null && selectedStackIndex == -1 -> "Segment Total"
                     selectedPoint != null && selectedStackIndex == STACK_APPS -> "Apps Usage"
                     selectedPoint != null && selectedStackIndex == STACK_OFFLINE -> "Labeled Activity"
@@ -253,7 +255,7 @@ fun HatChart(
                                     } else {
                                         val activeCount = point.values.count { it > 0f }
                                         if (selectedPoint?.syncTag != point.syncTag) {
-                                            val newIdx = if (activeCount > 1) -1 else point.values.indexOfFirst { it > 0f }.takeIf { it >= 0 } ?: -1
+                                            val newIdx = -1
                                             selectedPoint = point; selectedStackIndex = newIdx
                                             onPointSelected?.invoke(HighlightEvent(point, newIdx, System.currentTimeMillis(), isLongPress = false, isFromChart = true))
                                         } else {

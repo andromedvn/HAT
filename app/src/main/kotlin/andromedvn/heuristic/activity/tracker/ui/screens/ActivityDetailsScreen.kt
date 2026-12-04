@@ -123,7 +123,26 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
     
     if (showEditDialog && uiState.activity is OfflineActivityItem) {
         val offItem = uiState.activity as OfflineActivityItem
-        ActivityEditorDialog(initialTitle = offItem.title, initialIconName = offItem.iconName, suggestions = emptyList(), ledgerContext = null, onDismiss = { showEditDialog = false }, onSave = { newTitle, newIcon, _ -> detailsViewModel.updateActivity(offItem.title, newTitle, newIcon, dashState.startTime, dashState.endTime) { showEditDialog = false; dashboardViewModel.loadDashboardData(force = true); navController.popBackStack() } })
+        sessionDetails?.let { session ->
+            ActivityEditorDialog(
+                initialTitle = offItem.title,
+                initialIconName = offItem.iconName,
+                suggestions = emptyList(),
+                ledgerContext = LedgerContext.StandardGap(session.startTime, session.endTime),
+                onDismiss = { showEditDialog = false; sessionDetails = null; showActivityActions = false },
+                onSave = { newTitle, newIcon, _ ->
+                    detailsViewModel.updateActivity(offItem.title, newTitle, newIcon, dashState.startTime, dashState.endTime) {
+                        showEditDialog = false
+                        sessionDetails = null
+                        showActivityActions = false
+                        dashboardViewModel.loadDashboardData(force = true)
+                        navController.popBackStack()
+                    }
+                },
+                dialogTitle = "Labeled Activity",
+                ledgerTitle = "Activity details"
+            )
+        }
     }
     
     if (showHideDialog) {
@@ -171,7 +190,7 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
         }
     }
 
-    sessionDetails?.let { session ->
+    if (type == "app") sessionDetails?.let { session ->
         val activityTitle = uiState.activity?.title ?: id
         HatOutlinedDialog(onDismissRequest = { sessionDetails = null }, title = activityTitle) {
             SessionDetailRow("Date", TimeUtils.relativeDayLabel(session.startTime))
@@ -250,7 +269,7 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
 
                             HatChart(
                                 chartScrollState = chartScrollState, animationSalt = uiState.animationSalt,
-                                title = "History", totalTime = timeFmt, totalTimeDetailed = uiState.activity?.let { TimeUtils.formatDurationDetailed(it.durationInMillis) }, dataPoints = chartDataPoints, highlightedPoint = chartHighlight, hasNext = dashState.hasNextPeriod, hasPrev = dashState.hasPreviousPeriod, dateLabelRelative = dashState.dateLabelRelative, dateLabelExact = dashState.dateLabelExact, onPrevious = { dashboardViewModel.previousDay() }, onNext = { dashboardViewModel.nextDay() }, onDateClick = { showDatePicker = true },
+                                title = "History", totalTime = timeFmt, totalTimeDetailed = uiState.activity?.let { TimeUtils.formatDurationDetailed(it.durationInMillis) }, dataPoints = chartDataPoints, singleSeriesLabel = if (type == "app") "Apps Usage" else "Labeled Activity", highlightedPoint = chartHighlight, hasNext = dashState.hasNextPeriod, hasPrev = dashState.hasPreviousPeriod, dateLabelRelative = dashState.dateLabelRelative, dateLabelExact = dashState.dateLabelExact, onPrevious = { dashboardViewModel.previousDay() }, onNext = { dashboardViewModel.nextDay() }, onDateClick = { showDatePicker = true },
                                 onPointSelected = { event ->
                                     val pt = event?.point
                                     if (event != null && pt != null) {
@@ -326,10 +345,21 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
                                         selectedSessions.add(s)
                                     } else if (type != "app") {
                                         showActivityActions = true
+                                        sessionDetails = s
                                         val pt = uiState.chartData.firstOrNull { point -> chartSyncKey(s.startTime, dashState.timeRange) == point.syncTag }
                                         if (pt != null) {
+                                            sessionDetails = s
                                             if (returnScrollIndex == -1) { returnScrollIndex = listState.firstVisibleItemIndex; returnScrollOffset = listState.firstVisibleItemScrollOffset }
-                                            dashboardViewModel.setChartHighlight(HighlightEvent(pt, stackIndex = -1))
+                                            val tag = chartSyncKey(s.startTime, dashState.timeRange)
+                                            dashboardViewModel.setChartHighlight(HighlightEvent(
+                                                point = pt,
+                                                stackIndex = -1,
+                                                timestamp = System.currentTimeMillis(),
+                                                isLongPress = true,
+                                                isFromChart = false,
+                                                sourceKey = id,
+                                                activeTags = setOf(tag)
+                                            ))
                                         }
                                     }
                                 }
@@ -351,6 +381,7 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
                                                     } else {
                                                         showActivityActions = false
                                                         sessionDetails = session
+                                                        if (type != "app") showEditDialog = true
                                                     }
                                                 },
                                                 onLongClick = { handleLongPress(session) }

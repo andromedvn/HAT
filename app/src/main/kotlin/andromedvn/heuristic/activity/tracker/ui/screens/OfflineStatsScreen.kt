@@ -2,6 +2,7 @@ package andromedvn.heuristic.activity.tracker.ui.screens
 
 import andromedvn.heuristic.activity.tracker.domain.NavRouteCodec
 import andromedvn.heuristic.activity.tracker.domain.ChartMode
+import andromedvn.heuristic.activity.tracker.domain.chartSyncKey
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
@@ -167,7 +168,7 @@ fun OfflineStatsScreen(navController: NavController, viewModel: DashboardViewMod
                             Spacer(modifier = Modifier.height(24.dp))
                             HatChart(
                                 chartScrollState = chartScrollState, animationSalt = uiState.animationSalt,
-                                title = "Labeled Activity", subTitle = "Total Labeled Activity", totalTime = uiState.totalOfflineTimeFormatted, totalTimeDetailed = uiState.totalOfflineTimeDetailed, dataPoints = uiState.offlineDetailChartData, palette = listOf(primaryColor), dateLabelRelative = uiState.dateLabelRelative, dateLabelExact = uiState.dateLabelExact, highlightedPoint = chartHighlight, hasNext = uiState.hasNextPeriod, hasPrev = uiState.hasPreviousPeriod, onPrevious = { viewModel.previousDay() }, onNext = { viewModel.nextDay() }, onDateClick = { showDatePicker = true }, onPointSelected = { event -> if (event == null) { viewModel.setChartHighlight(null); returnScrollIndex = -1 } else { viewModel.setChartHighlight(event) } }
+                                title = "Labeled Activity", subTitle = "Total Labeled Activity", totalTime = uiState.totalOfflineTimeFormatted, totalTimeDetailed = uiState.totalOfflineTimeDetailed, dataPoints = uiState.offlineDetailChartData, singleSeriesLabel = "Labeled Activity", palette = listOf(primaryColor), dateLabelRelative = uiState.dateLabelRelative, dateLabelExact = uiState.dateLabelExact, highlightedPoint = chartHighlight, hasNext = uiState.hasNextPeriod, hasPrev = uiState.hasPreviousPeriod, onPrevious = { viewModel.previousDay() }, onNext = { viewModel.nextDay() }, onDateClick = { showDatePicker = true }, onPointSelected = { event -> if (event == null) { viewModel.setChartHighlight(null); returnScrollIndex = -1 } else { viewModel.setChartHighlight(event) } }
                             )
                             val showHint = chartHighlight != null && chartHighlight.point?.values?.all { it <= 0f } == true
                             EmptyBucketHintCard(
@@ -200,7 +201,25 @@ fun OfflineStatsScreen(navController: NavController, viewModel: DashboardViewMod
                             } else false
                             
                             Box(modifier = Modifier.padding(horizontal = 20.dp)) {
-                                MockOfflineListItem(name = item.title, duration = item.timeFormatted, iconName = item.iconName, color = primaryColor, progress = item.durationInMillis / maxUsage.coerceAtLeast(1f), isSelectedForAction = isSelected, isHighlighted = isHighlighted, storedRowCount = item.storedRowCount, onClick = { if (selectedTitles.isNotEmpty()) { if (isSelected) selectedTitles.remove(item.title) else selectedTitles.add(item.title) } else { navController.navigate(NavRouteCodec.offlineDetailsRoute(item.title)) } }, onLongClick = { if (selectedTitles.isEmpty()) selectedTitles.add(item.title) }) 
+                                MockOfflineListItem(name = item.title, duration = item.timeFormatted, iconName = item.iconName, color = primaryColor, progress = item.durationInMillis / maxUsage.coerceAtLeast(1f), isSelectedForAction = isSelected, isHighlighted = isHighlighted, storedRowCount = item.storedRowCount, onClick = { if (selectedTitles.isNotEmpty()) { if (isSelected) selectedTitles.remove(item.title) else selectedTitles.add(item.title) } else { navController.navigate(NavRouteCodec.offlineDetailsRoute(item.title)) } }, onLongClick = {
+                                if (selectedTitles.isEmpty()) selectedTitles.add(item.title)
+                                val matchedPoint = uiState.offlineDetailChartData.firstOrNull { chartSyncKey(item.timestamp, uiState.timeRange) == it.syncTag }
+                                if (matchedPoint != null) {
+                                    if (returnScrollIndex == -1) {
+                                        returnScrollIndex = listState.firstVisibleItemIndex
+                                        returnScrollOffset = listState.firstVisibleItemScrollOffset
+                                    }
+                                    viewModel.setChartHighlight(HighlightEvent(
+                                        point = matchedPoint,
+                                        stackIndex = -1,
+                                        timestamp = System.currentTimeMillis(),
+                                        isLongPress = true,
+                                        isFromChart = false,
+                                        sourceKey = item.uniqueKey,
+                                        activeTags = item.activeTimeTags
+                                    ))
+                                }
+                            })
                             }
                         }
                     }

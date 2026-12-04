@@ -314,7 +314,7 @@ fun DialogBlockHeader(text: String) {
 }
 
 @Composable
-fun ActivityEditorDialog(initialTitle: String, initialIconName: String, suggestions: List<String>, ledgerContext: LedgerContext? = null, onDismiss: () -> Unit, onSave: (String, String, Long) -> Unit, bottomGap: Dp = 0.dp) {
+fun ActivityEditorDialog(initialTitle: String, initialIconName: String, suggestions: List<String>, ledgerContext: LedgerContext? = null, onDismiss: () -> Unit, onSave: (String, String, Long) -> Unit, bottomGap: Dp = 0.dp, dialogTitle: String = "Label Activity", ledgerTitle: String = "Gap details") {
     var title by remember { mutableStateOf(initialTitle) }
     var selectedIconName by remember { mutableStateOf(initialIconName) }
     // The label's start, taken from the device's evidence. HAT saves the
@@ -328,7 +328,7 @@ fun ActivityEditorDialog(initialTitle: String, initialIconName: String, suggesti
         )
     }
 
-    HatOutlinedDialog(bottomGap = bottomGap, onDismissRequest = onDismiss, title = "Label Activity") {
+    HatOutlinedDialog(bottomGap = bottomGap, onDismissRequest = onDismiss, title = dialogTitle) {
         if (ledgerContext != null) {
             // Tour (r12d): the tour's own dialog window cutouts around this
             // content while the label-dialog step is active.
@@ -354,7 +354,7 @@ fun ActivityEditorDialog(initialTitle: String, initialIconName: String, suggesti
                 // is a mono label-value table - base bounds always, provable
                 // event rows when the log supports them, merge rows in the
                 // batch flow. Nothing here narrates.
-                DialogBlockHeader("Gap details")
+                DialogBlockHeader(ledgerTitle)
                 Column(modifier = Modifier.fillMaxWidth()) {
                     when (ledgerContext) {
                         is LedgerContext.StandardGap -> {
