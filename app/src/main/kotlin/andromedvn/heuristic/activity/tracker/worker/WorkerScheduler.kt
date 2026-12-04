@@ -2,7 +2,6 @@ package andromedvn.heuristic.activity.tracker.worker
 
 import android.content.Context
 import androidx.work.*
-import andromedvn.heuristic.activity.tracker.utils.HatProbe
 import java.util.concurrent.TimeUnit
 
 object WorkerScheduler {
@@ -10,8 +9,8 @@ object WorkerScheduler {
     private const val BACKUP_WORK_NAME = "HatRollingVaultWork"
 
     /**
-     * Rolling backup was removed by owner decision. Every call cancels the old
-     * job so an upgrade cannot leave a background vault writer running. Old
+     * Every call cancels the obsolete job so an upgrade cannot leave a
+     * background vault writer running. Old
      * vault settings decode through ignoreUnknownKeys without a dead parameter.
      */
     fun updateWorkers(context: Context, archiveHours: Int) {
@@ -27,6 +26,5 @@ object WorkerScheduler {
         }
 
         workManager.cancelUniqueWork(BACKUP_WORK_NAME)
-        HatProbe.event("workers.rolling_backup.removed")
     }
 }

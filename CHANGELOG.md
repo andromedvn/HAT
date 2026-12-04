@@ -23,7 +23,6 @@ and HAT uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Settings groups are now **Appearance**, **Data Control**, and **Tracking**. Theme, seconds, and card ordering live together.
 - Chart headers keep the title and total side by side. Long values use compact text rather than increasing the header height.
 - Dashboard subtitle is now **App + Labeled Activities**.
-- Rolling backup and its dead settings were removed. Legacy vault data and settings still restore.
 - Tag releases now require unit tests, a release build, and release lint before publication.
 
 ### Fixed

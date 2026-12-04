@@ -16,7 +16,7 @@ class LegacySettingsCompatibilityTest {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     @Test
-    fun `removed rolling backup settings decode but are not re-emitted`() {
+    fun `obsolete scheduled vault settings decode but are not re-emitted`() {
         val decoded = json.decodeFromString<UserSettings>(
             """{"sortType":"DURATION","autoBackupUri":"content://old-vault","autoBackupIntervalHours":6}"""
         )
