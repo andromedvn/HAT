@@ -23,6 +23,9 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The obsolete `tools` package is gone from current SDK repositories.
+          packages: platform-tools
 
       # A tag must never publish ahead of the separately scheduled test workflow.
       # These gates live in the release job so a failure stops publication.
