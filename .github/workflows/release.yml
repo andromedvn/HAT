@@ -61,15 +61,31 @@ jobs:
           NAMED="HAT-${TAG#v}.apk"
           cp "$APK" "$NAMED"
           APK="$NAMED"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          version = os.environ["TAG"].removeprefix("v")
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          marker = f"## [{version}]"
+          start = changelog.find(marker)
+          if start < 0:
+              raise SystemExit(f"No changelog section found for {version}")
+          section = changelog[start:]
+          next_release = section.find("\n## [", len(marker))
+          if next_release >= 0:
+              section = section[:next_release]
+          section += (
+              "\n\n## Install\n"
+              "Install directly over an existing HAT install and keep your data.\n"
+          )
+          Path("release-notes.md").write_text(section, encoding="utf-8")
+          PY
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md
           else
             gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" \
               --title "HAT $TAG" \
-              --notes "## What\'s New
-
-          See the commit history for this tag.
-
-          ## Install
-          Install directly over an existing HAT install and keep your data."
+              --notes-file release-notes.md
           fi
