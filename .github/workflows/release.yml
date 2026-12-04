@@ -27,6 +27,9 @@ jobs:
           # The obsolete `tools` package is gone from current SDK repositories.
           packages: platform-tools
 
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
       # A tag must never publish ahead of the separately scheduled test workflow.
       # These gates live in the release job so a failure stops publication.
       - name: Run unit tests
