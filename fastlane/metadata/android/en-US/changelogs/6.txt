@@ -4,4 +4,5 @@ HAT 1.2.1 improves clarity, compatibility, and release reliability.
 - Labeled Activity naming and compact side-by-side chart headers
 - More reliable raw history, archive sync, and vault merging
 - DST-correct charts, legacy compatibility, and reduced duplicate logging
+- Session cards now have tap details and long-press actions
 - Releases now require tests, a release build, and release lint

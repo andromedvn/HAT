@@ -16,9 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Splitscreen
 import androidx.compose.material3.*
@@ -71,17 +68,23 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
                 
     val selectedSessions = remember { mutableStateListOf<SessionItem>() }
     var showSessionDialog by rememberSaveable { mutableStateOf(false) }
+    var sessionDetails by remember { mutableStateOf<SessionItem?>(null) }
+    var showActivityActions by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(dashState.timeRange, dashState.dateLabelRelative) {
         dashboardViewModel.setChartHighlight(null)
         returnScrollIndex = -1
         returnScrollOffset = 0
         selectedSessions.clear()
+        sessionDetails = null
+        showActivityActions = false
         chartScrollState.scrollToItem(0)
     }
 
     val handleBack: () -> Unit = {
         if (showDatePicker) { showDatePicker = false }
+        else if (sessionDetails != null) { sessionDetails = null }
+        else if (showActivityActions) { showActivityActions = false }
         else if (showSessionDialog) { showSessionDialog = false }
         else if (selectedSessions.isNotEmpty()) { selectedSessions.clear() }
         else if (chartHighlight != null) { dashboardViewModel.setChartHighlight(null) }
@@ -90,7 +93,7 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
     }
 
     val isResumed = lifecycleState == Lifecycle.State.RESUMED
-    BackHandler(enabled = (returnScrollIndex != -1 || showSessionDialog || selectedSessions.isNotEmpty() || chartHighlight != null || showDatePicker) && !showEditDialog && !showDeleteDialog && !showHideDialog && isResumed) { handleBack() }
+    BackHandler(enabled = (sessionDetails != null || showActivityActions || returnScrollIndex != -1 || showSessionDialog || selectedSessions.isNotEmpty() || chartHighlight != null || showDatePicker) && !showEditDialog && !showDeleteDialog && !showHideDialog && isResumed) { handleBack() }
 
     LaunchedEffect(type, id, dashState.startTime, dashState.endTime, dashState.timeRange) { 
         detailsViewModel.loadDetails(type, id, dashState.startTime, dashState.endTime, dashState.timeRange) 
@@ -168,14 +171,56 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
         }
     }
 
+    sessionDetails?.let { session ->
+        val activityTitle = uiState.activity?.title ?: id
+        HatOutlinedDialog(onDismissRequest = { sessionDetails = null }, title = activityTitle) {
+            SessionDetailRow("Date", TimeUtils.relativeDayLabel(session.startTime))
+            SessionDetailRow("Type", if (type == "app") "App session" else "Labeled activity")
+            SessionDetailRow("Start", TimeUtils.formatTimeSecs(session.startTime))
+            SessionDetailRow("End", TimeUtils.formatTimeSecs(session.endTime))
+            SessionDetailRow("Duration", TimeUtils.formatDurationDetailed(session.displayedDuration))
+            Spacer(modifier = Modifier.height(24.dp))
+            DialogHighlightButton("Highlight in chart", MaterialTheme.colorScheme.primary) {
+                val point = uiState.chartData.firstOrNull { chartSyncKey(session.startTime, dashState.timeRange) == it.syncTag }
+                if (point != null) {
+                    if (returnScrollIndex == -1) {
+                        returnScrollIndex = listState.firstVisibleItemIndex
+                        returnScrollOffset = listState.firstVisibleItemScrollOffset
+                    }
+                    dashboardViewModel.setChartHighlight(HighlightEvent(point, stackIndex = -1))
+                }
+                sessionDetails = null
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            if (type == "app") {
+                DialogHighlightButton("Convert", MaterialTheme.colorScheme.primary) {
+                    selectedSessions.clear()
+                    selectedSessions.add(session)
+                    dashboardViewModel.loadSuggestionsForHour(Calendar.getInstance().apply { timeInMillis = session.startTime }.get(Calendar.HOUR_OF_DAY))
+                    sessionDetails = null
+                    showSessionDialog = true
+                }
+            } else {
+                DialogHighlightButton("Edit Label", MaterialTheme.colorScheme.primary) {
+                    sessionDetails = null
+                    showEditDialog = true
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            TextButton(modifier = Modifier.fillMaxWidth(), onClick = { sessionDetails = null }) {
+                Text("Close", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets(0,0,0,0)) { innerPadding ->
             Column(modifier = Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding()).windowInsetsPadding(WindowInsets.statusBars).pointerInput(Unit) { detectTapGestures(onTap = { dashboardViewModel.setChartHighlight(null); returnScrollIndex = -1; returnScrollOffset = 0 }) }.verticalFadingEdges(listState.canScrollBackward, listState.canScrollForward)) {
                 LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 32.dp)) {
                     item {
                         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                            if (type == "app") HatDynamicHeader(title = "App Sessions", subtitle = "Detailed Breakdown") { IconButton(onClick = { showHideDialog = true }) { Icon(Icons.Default.VisibilityOff, contentDescription = "Hide", tint = MaterialTheme.colorScheme.primary) } }
-                            else HatDynamicHeader(title = "Breakdown", subtitle = "Detailed Labeled Activity") { IconButton(onClick = { showEditDialog = true }) { Icon(Icons.Default.Edit, contentDescription = "Edit", tint = MaterialTheme.colorScheme.primary) }; IconButton(onClick = { showDeleteDialog = true }) { Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.primary) } }
+                            if (type == "app") HatDynamicHeader(title = "App Sessions", subtitle = "Detailed Breakdown")
+                            else HatDynamicHeader(title = "Breakdown", subtitle = "Detailed Labeled Activity")
                         }
                     }
 
@@ -280,6 +325,7 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
                                     if (type == "app" && selectedSessions.isEmpty()) {
                                         selectedSessions.add(s)
                                     } else if (type != "app") {
+                                        showActivityActions = true
                                         val pt = uiState.chartData.firstOrNull { point -> chartSyncKey(s.startTime, dashState.timeRange) == point.syncTag }
                                         if (pt != null) {
                                             if (returnScrollIndex == -1) { returnScrollIndex = listState.firstVisibleItemIndex; returnScrollOffset = listState.firstVisibleItemScrollOffset }
@@ -299,7 +345,14 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
                                             .border(if(isSessionSelected || isHighlighted) 2.dp else 1.dp, MaterialTheme.colorScheme.primary.copy(alpha=if(isSessionSelected || isHighlighted) 1f else 0.5f), RoundedCornerShape(16.dp))
                                             .clip(RoundedCornerShape(16.dp))
                                             .combinedClickable(
-                                                onClick = { if (selectedSessions.isNotEmpty()) { if (isSessionSelected) selectedSessions.remove(session) else selectedSessions.add(session) } },
+                                                onClick = {
+                                                    if (selectedSessions.isNotEmpty()) {
+                                                        if (isSessionSelected) selectedSessions.remove(session) else selectedSessions.add(session)
+                                                    } else {
+                                                        showActivityActions = false
+                                                        sessionDetails = session
+                                                    }
+                                                },
                                                 onLongClick = { handleLongPress(session) }
                                             ), 
                                         colors = CardDefaults.cardColors(containerColor = if(isSessionSelected) MaterialTheme.colorScheme.primary.copy(alpha=0.05f) else Color.Transparent)
@@ -325,15 +378,33 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
         BatchSelectionBar(
                 visible = selectedSessions.isNotEmpty(),
                 count = selectedSessions.size,
-                // Must be displayedDuration (active sum), not spanDuration
-                // (wall span), or the header total exceeds the sum of the
-                // session rows below it whenever a cluster has an internal gap.
+                // Active time, not wall span, when a cluster has internal gaps.
                 totalDurationText = TimeUtils.formatDurationDetailed(selectedSessions.sumOf { it.displayedDuration })
             ) {
-                PromptHighlightButton("Convert") {
+                TextButton(onClick = {
                     dashboardViewModel.loadSuggestionsForHour(Calendar.getInstance().apply { timeInMillis = selectedSessions.first().startTime }.get(Calendar.HOUR_OF_DAY))
                     showSessionDialog = true
-                }
+                }) { Text("Convert", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Spacer(modifier = Modifier.width(8.dp))
+                TextButton(onClick = { showHideDialog = true }) { Text("Hide App", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary) }
             }
+
+        BatchSelectionBar(visible = showActivityActions, count = 1) {
+            TextButton(onClick = { showActivityActions = false; showEditDialog = true }) {
+                Text("Edit Label", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            TextButton(onClick = { showActivityActions = false; showDeleteDialog = true }) {
+                Text("Delete", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SessionDetailRow(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
     }
 }
