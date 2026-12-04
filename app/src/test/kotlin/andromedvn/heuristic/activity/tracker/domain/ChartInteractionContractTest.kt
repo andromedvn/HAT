@@ -32,7 +32,7 @@ class ChartInteractionContractTest {
     fun `long pressing labeled cards emits offline highlight events`() {
         assertTrue(details.contains("point = pt,"))
         assertTrue(details.contains("stackIndex = -1"))
-        assertTrue(details.contains("activeTags = setOf(tag)"))
+        assertTrue(details.contains("activeTags = chartSyncTags(s.startTime, s.endTime, dashState.timeRange)"))
         assertTrue(offline.contains("stackIndex = -1"))
         assertTrue(offline.contains("viewModel.setChartHighlight(HighlightEvent("))
         assertTrue(offline.contains("activeTags = item.activeTimeTags"))

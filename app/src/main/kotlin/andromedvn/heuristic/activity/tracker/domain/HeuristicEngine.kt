@@ -17,29 +17,8 @@ class HeuristicEngine(private val repository: ActivityRepository, private val en
      */
     private val COALESCE_TOLERANCE_MS = 1000L
 
-    private fun getSyncTagsForIntervals(intervals: List<Pair<Long, Long>>, range: TimeRangeLabel): Set<String> {
-        val tags = mutableSetOf<String>()
-        val cal = Calendar.getInstance()
-        for (iv in intervals) {
-            var curr = iv.first
-            while (curr < iv.second) {
-                cal.timeInMillis = curr
-                tags.add(chartSyncKey(cal.timeInMillis, range))
-                when (range) {
-                    TimeRangeLabel.DAY -> {
-                        cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
-                        cal.add(Calendar.HOUR_OF_DAY, 1)
-                    }
-                    else -> {
-                        cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
-                        cal.add(Calendar.DAY_OF_YEAR, 1)
-                    }
-                }
-                curr = cal.timeInMillis
-            }
-        }
-        return tags
-    }
+    private fun getSyncTagsForIntervals(intervals: List<Pair<Long, Long>>, range: TimeRangeLabel): Set<String> =
+        intervals.flatMap { chartSyncTags(it.first, it.second, range) }.toSet()
 
     /**
      * Returns `Triple(trueDeviceScreenTime, totalAppExecution, validApps)`.

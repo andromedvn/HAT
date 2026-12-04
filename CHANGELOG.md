@@ -15,7 +15,7 @@ and HAT uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **Show seconds** in Appearance for compact cards and chart totals when they fit.
 - **Dashboard Card Order** with plain Longest, Newest, and Earliest choices. New installs start with Longest.
-- **356 JVM unit tests** covering archive synchronization, legacy vault compatibility, chart geometry, public naming, and Settings contracts.
+- **359 JVM unit tests** covering archive synchronization, legacy vault compatibility, chart geometry, public naming, and Settings contracts.
 
 ### Changed
 
@@ -34,7 +34,7 @@ and HAT uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Screen-off cards and every other unified activity card have a working destination.
 - Repeated duplicate-label imports produce one informational summary instead of an error flood.
 - Nested session cards now open exact details on tap. Long-press shows bottom actions for Convert, Hide App, Edit Label, or Delete instead of hard-to-reach top-right icons.
-- Single-series labeled bars no longer identify as Apps Usage, and long-press highlights the labeled intervals in summary and detail charts.
+- Single-series labeled bars no longer identify as Apps Usage. Long-press highlights every chart bucket touched by the session, not only its first bar.
 - Labeled-activity taps open the existing label editor with a gap-style Activity details receipt.
 - The README signing fingerprint, raw-event privacy wording, and current F-Droid submission status are corrected.
 

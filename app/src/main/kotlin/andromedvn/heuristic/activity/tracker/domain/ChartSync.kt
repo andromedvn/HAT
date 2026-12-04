@@ -30,3 +30,29 @@ fun chartSyncKey(millis: Long, range: TimeRangeLabel): String {
         TimeRangeLabel.MONTH -> SimpleDateFormat("MMM d", Locale.ENGLISH).format(cal.time)
     }
 }
+
+/** Every chart bucket touched by a session, including partial first/last buckets. */
+fun chartSyncTags(startMillis: Long, endMillis: Long, range: TimeRangeLabel): Set<String> {
+    if (endMillis <= startMillis) return emptySet()
+    val tags = mutableSetOf<String>()
+    val cal = Calendar.getInstance()
+    var cursor = startMillis
+    while (cursor < endMillis) {
+        cal.timeInMillis = cursor
+        tags.add(chartSyncKey(cursor, range))
+        when (range) {
+            TimeRangeLabel.DAY -> {
+                cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
+                cal.add(Calendar.HOUR_OF_DAY, 1)
+            }
+            else -> {
+                cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
+                cal.add(Calendar.DAY_OF_YEAR, 1)
+            }
+        }
+        val next = cal.timeInMillis
+        if (next <= cursor) break
+        cursor = next
+    }
+    return tags
+}

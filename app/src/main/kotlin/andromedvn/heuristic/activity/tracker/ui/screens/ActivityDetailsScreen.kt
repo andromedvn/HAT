@@ -38,6 +38,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import andromedvn.heuristic.activity.tracker.data.*
 import andromedvn.heuristic.activity.tracker.domain.chartSyncKey
+import andromedvn.heuristic.activity.tracker.domain.chartSyncTags
 import andromedvn.heuristic.activity.tracker.ui.components.*
 import andromedvn.heuristic.activity.tracker.utils.TimeUtils
 import andromedvn.heuristic.activity.tracker.viewmodel.*
@@ -206,7 +207,14 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
                         returnScrollIndex = listState.firstVisibleItemIndex
                         returnScrollOffset = listState.firstVisibleItemScrollOffset
                     }
-                    dashboardViewModel.setChartHighlight(HighlightEvent(point, stackIndex = -1))
+                    dashboardViewModel.setChartHighlight(HighlightEvent(
+                        point = point,
+                        stackIndex = -1,
+                        timestamp = System.currentTimeMillis(),
+                        isFromChart = false,
+                        sourceKey = id,
+                        activeTags = chartSyncTags(session.startTime, session.endTime, dashState.timeRange)
+                    ))
                 }
                 sessionDetails = null
             }
@@ -350,7 +358,6 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
                                         if (pt != null) {
                                             sessionDetails = s
                                             if (returnScrollIndex == -1) { returnScrollIndex = listState.firstVisibleItemIndex; returnScrollOffset = listState.firstVisibleItemScrollOffset }
-                                            val tag = chartSyncKey(s.startTime, dashState.timeRange)
                                             dashboardViewModel.setChartHighlight(HighlightEvent(
                                                 point = pt,
                                                 stackIndex = -1,
@@ -358,7 +365,7 @@ fun ActivityDetailsScreen(navController: NavController, type: String, id: String
                                                 isLongPress = true,
                                                 isFromChart = false,
                                                 sourceKey = id,
-                                                activeTags = setOf(tag)
+                                                activeTags = chartSyncTags(s.startTime, s.endTime, dashState.timeRange)
                                             ))
                                         }
                                     }
